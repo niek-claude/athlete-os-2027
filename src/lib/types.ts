@@ -129,6 +129,8 @@ export interface Settings {
   answers: Answers
   theme: Theme
   welcomed: boolean
+  /** Installatie-uitleg weggeklikt. */
+  hintHidden: boolean
   /** Telt krachttraining mee voor de 150? */
   strengthCounts: boolean
 }

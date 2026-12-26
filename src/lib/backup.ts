@@ -8,7 +8,7 @@ import type { AppData, DayCheck, DayLog, RaceEdit, Settings, TrainingLog } from 
 const APP = 'athlete-os-2027'
 const VERSION = 1
 
-export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, strengthCounts: false }
+export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, strengthCounts: false }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -80,6 +80,7 @@ export function readSettings(v: unknown): Settings {
   }
   if (oneOf(v.theme, ['systeem', 'licht', 'donker'])) s.theme = v.theme
   s.welcomed = v.welcomed === true
+  s.hintHidden = v.hintHidden === true
   s.strengthCounts = v.strengthCounts === true
   return s
 }
