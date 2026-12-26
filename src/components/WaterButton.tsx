@@ -8,7 +8,7 @@ import { Sheet } from './Sheet'
 import { t } from '../lib/taal'
 
 /** Zo lang blijft de knop om een tik te herstellen staan. */
-const UNDO_MS = 8000
+const UNDO_MS = 15000
 const RING = 2 * Math.PI * 17
 
 /** Klein knopje onderin: één tik is één glas, de ring loopt vol. */
@@ -16,26 +16,21 @@ export function WaterButton() {
   const { now, days, settings, addWater } = useStore()
   const water = days.find((d) => d.date === now)?.water ?? 0
   const share = Math.min(1, water / settings.waterGoal)
-  const [taps, setTaps] = useState<number[]>([])
+  // Elke tik, ook op Herstel, houdt de knop weer even in beeld. Zo kun je ook eerdere glazen weghalen.
+  const [tap, setTap] = useState(0)
   useEffect(() => {
-    if (!taps.length) return
-    const timer = setTimeout(() => setTaps([]), UNDO_MS)
+    if (!tap) return
+    const timer = setTimeout(() => setTap(0), UNDO_MS)
     return () => clearTimeout(timer)
-  }, [taps])
-  const add = async () => {
-    const ml = settings.glass
-    if (await addWater(ml)) setTaps((x) => [...x, ml])
+  }, [tap])
+  const change = async (ml: number) => {
+    if (await addWater(ml)) setTap((n) => n + 1)
   }
-  const last = taps.at(-1)
-  const undo = async () => {
-    if (last === undefined) return
-    setTaps((x) => x.slice(0, -1))
-    await addWater(-last)
-  }
+  const less = Math.min(settings.glass, water)
   return (
     <>
-    {last !== undefined && water > 0 && <button className="water-undo" onClick={undo} aria-label={t(`Haal ${last} ml water eraf`, `Remove ${last} ml of water`)}>{t('Herstel', 'Undo')} −{last} ml</button>}
-    <button className="water-button" onClick={add} aria-label={t(`${settings.glass} ml water erbij`, `Add ${settings.glass} ml of water`)}>
+    {tap > 0 && water > 0 && <button className="water-undo" onClick={() => change(-less)} aria-label={t(`Haal ${less} ml water eraf`, `Remove ${less} ml of water`)}>{t('Herstel', 'Undo')} −{less} ml</button>}
+    <button className="water-button" onClick={() => change(settings.glass)} aria-label={t(`${settings.glass} ml water erbij`, `Add ${settings.glass} ml of water`)}>
       <span className="water-ring">
         <svg viewBox="0 0 40 40" aria-hidden="true">
           <circle cx="20" cy="20" r="17" />
