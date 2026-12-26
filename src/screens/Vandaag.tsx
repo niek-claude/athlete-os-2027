@@ -1,19 +1,18 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
+import { DailyCard } from '../components/DailyCard'
 import { DecisionCard } from '../components/DecisionCard'
 import { Icon } from '../components/Icon'
 import { InstallHint } from '../components/InstallHint'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
 import { WaterBar } from '../components/WaterBar'
-import { STEP_GOAL } from '../data/schema'
 import { foodTips } from '../data/voeding'
 import { DISCLAIMER, advise } from '../lib/advies'
-import { weekSummary } from '../lib/dagelijks'
 import { addDays, daysBetween, formatDay, relativeDay } from '../lib/dates'
-import { capitalize, formatKm, parseSteps } from '../lib/format'
+import { capitalize, formatKm } from '../lib/format'
 import { nextRace, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
-import type { DayCheck, DayLog, Session } from '../lib/types'
+import type { DayCheck, Session } from '../lib/types'
 import { useStore } from '../store'
 
 export function Vandaag() {
@@ -60,6 +59,7 @@ export function Vandaag() {
         </section>
       )}
       {decision && <DecisionCard decision={decision} />}
+      <DailyCard key={`day-${now}`} />
       <CheckCard key={`check-${now}`} check={check} />
       {race && (
         <a className="card countdown" href="#wedstrijden">
@@ -67,7 +67,7 @@ export function Vandaag() {
           <span>{daysBetween(now, race.date) === 1 ? 'dag' : 'dagen'} tot <b>{race.name}</b><br /><small className="muted">{formatDay(race.date)}, {formatKm(race.runKm)} km</small></span>
         </a>
       )}
-      <DailyCard key={now} />
+      <FoodCard key={`food-${now}`} />
       <WaterBar />
       {logging && <LogSheet session={logging.session} onClose={() => setLogging(null)} />}
     </>
@@ -108,66 +108,27 @@ function CheckCard({ check }: { check?: DayCheck }) {
   )
 }
 
-function DailyCard() {
-  const { now, plan, days, saveDay, toast } = useStore()
+function FoodCard() {
+  const { now, plan, days, saveDay } = useStore()
   const day = days.find((d) => d.date === now)
-  const [steps, setSteps] = useState(day?.steps?.toString() ?? '')
   const [food, setFood] = useState(day?.food ?? '')
-  const { averageSteps, commutes } = weekSummary(days, now)
   const tips = foodTips(sessionsOn(plan, now), sessionsOn(plan, addDays(now, 1)))
   const earlier = days.filter((d) => d.food && d.date < now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  const set = (change: Partial<DayLog>) => saveDay(change)
-
-  const saveSteps = () => {
-    const n = steps.trim() ? parseSteps(steps) : undefined
-    if (n === null) return toast('Vul je stappen in als getal.')
-    if (n !== day?.steps) set({ steps: n })
-  }
-  /** De iPhone-opdracht kopieert je stappen uit Gezondheid. Een webapp mag die niet zelf lezen. */
-  const pasteSteps = async () => {
-    const text = await navigator.clipboard?.readText().catch(() => null)
-    const n = text ? parseSteps(text) : null
-    if (n === null) return toast('Geen stappen gevonden. Start eerst je opdracht en tik dan op plakken.')
-    if (!(await set({ steps: n }))) return
-    setSteps(String(n))
-    toast(`${n.toLocaleString('nl-NL')} stappen opgeslagen.`)
-  }
   return (
-    <>
-      <section className="card">
-        <h2>Elke dag</h2>
-        <div className="row">
-          <label className="field">
-            Stappen
-            <input inputMode="numeric" autoComplete="off" placeholder={STEP_GOAL.toLocaleString('nl-NL')} value={steps} onChange={(e) => setSteps(e.target.value)} onBlur={saveSteps} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-          </label>
-          <label className="toggle boxed">
-            <input type="checkbox" checked={day?.commute ?? false} onChange={(e) => set({ commute: e.target.checked })} />
-            <span>Naar werk gefietst</span>
-          </label>
-        </div>
-        <button onClick={pasteSteps}>Plak stappen uit Gezondheid</button>
-        <progress max={STEP_GOAL} value={Math.min(day?.steps ?? 0, STEP_GOAL)} aria-label={`Stappen van ${STEP_GOAL}`} />
-        <p className="muted">
-          {(day?.steps ?? 0) >= STEP_GOAL ? 'Je 7.500 stappen zijn binnen. ' : `Doel: ${STEP_GOAL.toLocaleString('nl-NL')} stappen. `}
-          Deze week {averageSteps === null ? '' : `gemiddeld ${averageSteps.toLocaleString('nl-NL')} stappen en `}{commutes}× gefietst.
-        </p>
-      </section>
-      <section className="card">
-        <h2>Voeding</h2>
-        <h3>{tips.title}</h3>
-        <ul>{tips.tips.map((t) => <li key={t}>{t}</li>)}</ul>
-        <label className="field">
-          Wat werkte goed?
-          <textarea rows={2} placeholder="Bijvoorbeeld: banaan vooraf ging prima" value={food} onChange={(e) => setFood(e.target.value)} onBlur={() => food.trim() !== (day?.food ?? '') && set({ food: food.trim() || undefined })} />
-        </label>
-        {earlier.length > 0 && (
-          <details>
-            <summary>Eerdere notities</summary>
-            <ul>{earlier.map((d) => <li key={d.date}>{formatDay(d.date)}: {d.food}</li>)}</ul>
-          </details>
-        )}
-      </section>
-    </>
+    <section className="card">
+      <h2>Voeding</h2>
+      <h3>{tips.title}</h3>
+      <ul>{tips.tips.map((t) => <li key={t}>{t}</li>)}</ul>
+      <label className="field">
+        Wat werkte goed?
+        <textarea rows={2} placeholder="Bijvoorbeeld: banaan vooraf ging prima" value={food} onChange={(e) => setFood(e.target.value)} onBlur={() => food.trim() !== (day?.food ?? '') && saveDay({ food: food.trim() || undefined })} />
+      </label>
+      {earlier.length > 0 && (
+        <details>
+          <summary>Eerdere notities</summary>
+          <ul>{earlier.map((d) => <li key={d.date}>{formatDay(d.date)}: {d.food}</li>)}</ul>
+        </details>
+      )}
+    </section>
   )
 }

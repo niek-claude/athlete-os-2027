@@ -1,4 +1,5 @@
 import { readSettings } from './backup'
+import { normalizeDay } from './dagelijks'
 import type { AppData, DayCheck, DayLog, Settings, TrainingLog } from './types'
 
 const NAME = 'athlete-os-2027'
@@ -45,7 +46,7 @@ export async function loadAll(): Promise<AppData> {
     const checks = tx.objectStore('checks').getAll() as IDBRequest<DayCheck[]>
     const days = tx.objectStore('days').getAll() as IDBRequest<DayLog[]>
     const settings = tx.objectStore('settings').get('app')
-    tx.oncomplete = () => resolve({ logs: logs.result, checks: checks.result, days: days.result, settings: readSettings(settings.result) })
+    tx.oncomplete = () => resolve({ logs: logs.result, checks: checks.result, days: days.result.map(normalizeDay), settings: readSettings(settings.result) })
     tx.onabort = () => reject(tx.error)
   })
 }

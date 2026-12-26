@@ -1,4 +1,3 @@
-import { GOAL } from '../data/schema'
 import type { Feeling, Session, Sport, TrainingLog } from './types'
 
 export const SPORTS: { id: Sport; label: string }[] = [
@@ -17,8 +16,6 @@ export const FEELINGS: { id: Feeling; label: string }[] = [
 ]
 export const sportLabel = (s: Sport) => SPORTS.find((x) => x.id === s)!.label
 
-export const countsForGoal = (l: TrainingLog, strengthCounts: boolean) =>
-  (l.sport !== 'kracht' || strengthCounts) && l.minutes >= GOAL.minMinutes && l.date.startsWith(`${GOAL.year}-`)
 export const isRun = (l: TrainingLog) => l.sport === 'hardlopen' || l.sport === 'trail'
 
 /** De langste loop van elke week, voor de bergkam. */

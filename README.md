@@ -63,4 +63,4 @@ npm run build    # typecontrole en productieversie
 - Een vraag zonder antwoord rekent voorlopig met "ja", behalve als je schema die afstand bij lange na niet haalt.
 - In week 22-30 wisselt de eerste training van de week tussen heuvels en een wandeling met rugzak. De andere blijft rustig.
 - De dag voor en na een wedstrijd blijft vrij, ook van kracht.
-- Woon-werkfietsen, stappen en water staan los van de 150 trainingen. Kracht telt alleen mee als je dat bij Instellingen aanzet.
+- Eten, water, gewicht, supplementen, stappen en woon-werkfietsen staan los van het trainingsschema.

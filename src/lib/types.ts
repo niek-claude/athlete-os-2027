@@ -113,13 +113,25 @@ export interface DayCheck {
   sick?: 'nee' | 'ziek' | 'koorts'
 }
 
+export type SupplementId = 'vitamine-d' | 'creatine' | 'omega'
+export type MealId = 'ontbijt' | 'lunch' | 'avondeten' | 'tussendoor'
+
 /** Dagelijkse gewoontes, los van de trainingen. */
 export interface DayLog {
   date: ISODate
   steps?: number
   /** Water in ml. */
   water?: number
-  commute?: boolean
+  bikeTo?: boolean
+  bikeBack?: boolean
+  /** Kcal per maaltijd. */
+  kcal?: Partial<Record<MealId, number>>
+  /** Maaltijden met eiwit. */
+  protein?: MealId[]
+  noSweets?: boolean
+  /** Gewicht in kg. */
+  weight?: number
+  supplements?: SupplementId[]
   food?: string
 }
 
@@ -135,8 +147,8 @@ export interface Settings {
   hintHidden: boolean
   /** Waterdoel in ml per dag. */
   waterGoal: number
-  /** Telt krachttraining mee voor de 150? */
-  strengthCounts: boolean
+  /** Richtlijn in kcal per dag. */
+  kcalGoal: number
 }
 
 export interface AppData {

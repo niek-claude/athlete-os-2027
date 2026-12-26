@@ -3,7 +3,7 @@ import type { Session } from '../lib/types'
 /** Vanaf deze afstand duurt een loop lang genoeg om onderweg te eten. */
 export const EAT_ON_ROUTE_KM = 12
 
-/** Praktische tips per soort dag. Altijd glutenvrij, en bewust zonder calorieën, gewicht of scores. */
+/** Praktische tips per soort dag. Altijd glutenvrij, zonder gewicht of scores. */
 export function foodTips(today: Session[], tomorrow: Session[]): { title: string; tips: string[] } {
   const long = today.find((s) => s.kind === 'lang' || s.kind === 'wedstrijd')
   if (long) {

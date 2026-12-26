@@ -1,5 +1,6 @@
-import { DECISIONS, PLAN_START, WATER_DEFAULT, WATER_GOALS } from '../data/schema'
+import { DECISIONS, KCAL_DEFAULT, KCAL_GOALS, PLAN_START, WATER_DEFAULT, WATER_GOALS } from '../data/schema'
 import { RACES } from '../data/wedstrijden'
+import { MEALS, SUPPLEMENTS, WEIGHT, normalizeDay } from './dagelijks'
 import { isISODate } from './dates'
 import { FEELINGS, SPORTS } from './logboek'
 import { PLAN_END, daysAreValid, defaultDays } from './plan'
@@ -7,9 +8,10 @@ import type { AppData, DayCheck, DayLog, RaceEdit, Settings, TrainingLog } from 
 
 const APP = 'athlete-os-2027'
 const VERSION = 1
+export const MAX_KCAL = 10_000
 export const MAX_WATER = 10_000
 
-export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, strengthCounts: false }
+export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -47,13 +49,24 @@ function readCheck(v: unknown): DayCheck {
 
 function readDay(v: unknown): DayLog {
   if (!isObj(v) || !isISODate(v.date) || (v.steps !== undefined && !isNum(v.steps, 0, 200_000)) || (v.water !== undefined && !isNum(v.water, 0, MAX_WATER))) return fail('een dag is onleesbaar')
-  return {
+  if (v.weight !== undefined && !isNum(v.weight, WEIGHT.min, WEIGHT.max)) return fail('een gewicht is onleesbaar')
+  const ids = MEALS.map((m) => m.id)
+  const kcal = isObj(v.kcal) ? Object.entries(v.kcal) : []
+  if (!kcal.every(([id, n]) => oneOf(id, ids) && isNum(n, 0, MAX_KCAL))) return fail('een maaltijd is onleesbaar')
+  return normalizeDay({
     date: v.date,
     ...(v.steps !== undefined && { steps: v.steps as number }),
     ...(v.water !== undefined && { water: v.water as number }),
     ...(v.commute === true && { commute: true }),
+    ...(v.bikeTo === true && { bikeTo: true }),
+    ...(v.bikeBack === true && { bikeBack: true }),
+    ...(v.weight !== undefined && { weight: v.weight as number }),
+    ...(Array.isArray(v.supplements) && { supplements: SUPPLEMENTS.map((x) => x.id).filter((id) => (v.supplements as unknown[]).includes(id)) }),
+    ...(v.noSweets === true && { noSweets: true }),
+    ...(kcal.length > 0 && { kcal: Object.fromEntries(kcal) }),
+    ...(Array.isArray(v.protein) && { protein: ids.filter((id) => (v.protein as unknown[]).includes(id)) }),
     ...(typeof v.food === 'string' && v.food && { food: v.food }),
-  }
+  })
 }
 
 /** Vult ontbrekende instellingen aan en laat onbekende waarden weg. */
@@ -82,9 +95,9 @@ export function readSettings(v: unknown): Settings {
   }
   if (oneOf(v.theme, ['systeem', 'licht', 'donker'])) s.theme = v.theme
   s.welcomed = v.welcomed === true
+  if (KCAL_GOALS.includes(v.kcalGoal as number)) s.kcalGoal = v.kcalGoal as number
   if (WATER_GOALS.includes(v.waterGoal as number)) s.waterGoal = v.waterGoal as number
   s.hintHidden = v.hintHidden === true
-  s.strengthCounts = v.strengthCounts === true
   return s
 }
 

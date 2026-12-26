@@ -13,8 +13,8 @@ interface Store extends AppData {
   saveLog: (l: TrainingLog) => Promise<boolean>
   deleteLog: (id: string) => Promise<boolean>
   saveCheck: (c: DayCheck) => Promise<boolean>
-  /** Wijzigt alleen de genoemde velden van vandaag. */
-  saveDay: (change: Partial<DayLog>) => Promise<boolean>
+  /** Wijzigt alleen de genoemde velden van die dag. */
+  saveDay: (change: Partial<DayLog>, date?: ISODate) => Promise<boolean>
   addWater: (ml: number) => Promise<boolean>
   saveSettings: (change: Partial<Settings>) => Promise<boolean>
   importData: (d: AppData) => Promise<boolean>
@@ -97,13 +97,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return false
     }
   }
-  const updateDay = async (change: (day: DayLog) => Partial<DayLog>) => {
-    const same = (x: DayLog) => x.date === now
-    const before = latestDays.current.find(same) ?? { date: now }
+  const updateDay = async (date: ISODate, change: (day: DayLog) => Partial<DayLog>) => {
+    const same = (x: DayLog) => x.date === date
+    const before = latestDays.current.find(same) ?? { date }
     const day = { ...before, ...change(before) }
-    latestDays.current = upsert(latestDays.current, day, same)
-    const ok = await save(db.putDay(day), (d) => ({ ...d, days: latestDays.current }))
-    if (!ok) latestDays.current = upsert(latestDays.current, before, same)
+    const show = (value: DayLog) => {
+      latestDays.current = upsert(latestDays.current, value, same)
+      setData((d) => ({ ...d!, days: latestDays.current }))
+    }
+    // Toon het meteen; draai alleen terug als opslaan mislukt.
+    show(day)
+    const ok = await save(db.putDay(day), (d) => d)
+    if (!ok) show(before)
     return ok
   }
   const store: Store = {
@@ -111,8 +116,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveLog: (l) => save(db.putLog(l), (d) => ({ ...d, logs: upsert(d.logs, l, (x) => x.id === l.id) })),
     deleteLog: (id) => save(db.removeLog(id), (d) => ({ ...d, logs: d.logs.filter((x) => x.id !== id) })),
     saveCheck: (c) => save(db.putCheck(c), (d) => ({ ...d, checks: upsert(d.checks, c, (x) => x.date === c.date) })),
-    saveDay: (change) => updateDay(() => change),
-    addWater: (ml) => updateDay((day) => ({ water: Math.min(MAX_WATER, Math.max(0, (day.water ?? 0) + ml)) })),
+    saveDay: (change, date = now) => updateDay(date, () => change),
+    addWater: (ml) => updateDay(now, (day) => ({ water: Math.min(MAX_WATER, Math.max(0, (day.water ?? 0) + ml)) })),
     saveSettings: (change) => {
       const next = { ...data.settings, ...change }
       return save(db.putSettings(next), (d) => ({ ...d, settings: next }))

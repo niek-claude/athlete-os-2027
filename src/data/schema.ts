@@ -51,5 +51,6 @@ export const WATER_SIZES = [
 export const WATER_GOALS = [1500, 2000, 2500, 3000]
 export const WATER_DEFAULT = 2500
 
-/** Jaardoel: aantal trainingen van minimaal zoveel minuten in dit jaar. */
-export const GOAL = { year: 2027, count: 150, minMinutes: 20 }
+/** Kcal per dag: een richtlijn, geen score. */
+export const KCAL_GOALS = [2000, 2300, 2600, 3000]
+export const KCAL_DEFAULT = 2000

@@ -84,10 +84,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       {!valid && <p className="error" role="alert">Kies drie verschillende loopdagen en twee verschillende krachtdagen. Tot dan blijft je oude schema staan.</p>}
       {valid && !daysAreSpread(days) && <p className="note">Twee loopdagen vallen achter elkaar. Je pezen herstellen beter met een dag ertussen.</p>}
       {valid && strength.includes((long + 6) % 7) && <p className="note">Kracht valt op de dag voor je lange loop. Je start dan misschien met zware benen.</p>}
-      <label className="toggle">
-        <input type="checkbox" checked={settings.strengthCounts} onChange={(e) => saveSettings({ strengthCounts: e.target.checked })} />
-        <span>Kracht telt mee voor de 150 trainingen</span>
-      </label>
 
       <h3>Weergave</h3>
       <Choice label="Kleuren" options={THEMES} value={settings.theme} onChange={(theme) => saveSettings({ theme })} />
