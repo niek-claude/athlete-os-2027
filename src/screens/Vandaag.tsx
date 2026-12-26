@@ -6,17 +6,20 @@ import { Icon } from '../components/Icon'
 import { InstallHint } from '../components/InstallHint'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
+import { TrendCards } from '../components/TrendCards'
 import { WaterBar } from '../components/WaterBar'
 import { foodTips } from '../data/voeding'
 import { DISCLAIMER, advise } from '../lib/advies'
 import { addDays, daysBetween, formatDay, relativeDay } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
 import { nextRace, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
+import { tipForNow } from '../lib/tipvannu'
+import { findTrends } from '../lib/trends'
 import type { DayCheck, Session } from '../lib/types'
 import { useStore } from '../store'
 
 export function Vandaag() {
-  const { now, plan, logs, checks, settings } = useStore()
+  const { now, hour, plan, logs, checks, days, settings } = useStore()
   const [logging, setLogging] = useState<{ session?: Session } | null>(null)
   const next = nextSession(plan, logs, now)
   const race = nextRace(plan.races, now)
@@ -26,6 +29,8 @@ export function Vandaag() {
   const advice = advise(check, checks, planned.length > 0, planned.some((s) => s.kind === 'kracht'))
   const week = plan.weeks[weekOf(now) - 1]
   const adjustment = week?.adjustment
+  const sweetTrend = findTrends({ days, logs, checks }, now).some((t) => t.theme.id === 'snoep')
+  const tip = tipForNow(days.find((d) => d.date === now), check, hour, settings, sweetTrend)
   const pause = next?.date === now && advice && advice.level !== 'gaan' ? advice : null
 
   return (
@@ -49,6 +54,7 @@ export function Vandaag() {
           <article className="bib"><h2>Je jaar zit erop</h2><p>Alle weken van 2027 zijn voorbij. Goed gedaan.</p></article>
         )}
       </section>
+      {tip && <p className="tip"><strong>Tip voor nu.</strong> {tip}</p>}
       <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> Andere training loggen</button>
 
       {adjustment && (
@@ -58,6 +64,7 @@ export function Vandaag() {
           {week!.longKm < week!.originalKm && <p><strong>Lange loop deze week: {formatKm(week!.longKm)} km</strong> in plaats van {formatKm(week!.originalKm)} km.</p>}
         </section>
       )}
+      <TrendCards single />
       {decision && <DecisionCard decision={decision} />}
       <DailyCard key={`day-${now}`} />
       <CheckCard key={`check-${now}`} check={check} />

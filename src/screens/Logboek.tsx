@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Diary } from '../components/Diary'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
 import { WeightChart } from '../components/WeightChart'
+import { TrendCards } from '../components/TrendCards'
 import { WeekGrid } from '../components/WeekGrid'
 import { capitalize, formatKm } from '../lib/format'
 import { formatDay } from '../lib/dates'
@@ -14,6 +16,8 @@ export function Logboek() {
   const [sheet, setSheet] = useState<{ log?: TrainingLog } | null>(null)
   return (
     <>
+      <Diary />
+      <TrendCards />
       <WeekGrid />
       <WeightChart />
       <button className="primary wide" onClick={() => setSheet({})}><Icon name="plus" /> Training loggen</button>

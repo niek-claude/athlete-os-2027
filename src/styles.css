@@ -178,6 +178,18 @@ body:has(.water) .toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .weight .axis { stroke: var(--line); }
 .weight .line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 
+.tip { padding: 12px 14px; border-left: 4px solid var(--accent); border-radius: 6px; background: var(--surface); }
+.complaints { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.complaints .check span { white-space: normal; text-align: center; line-height: 1.15; padding: 6px 12px; height: 100%; }
+.themes { display: grid; gap: 12px; }
+.themes:empty { display: none; }
+.themes .theme { padding: 14px; border-radius: 10px; background: var(--soft); }
+.theme { display: grid; gap: 6px; }
+.theme ul { display: grid; gap: 4px; padding-left: 18px; list-style: disc; }
+.adjusted > div { display: grid; gap: 4px; }
+.entries li { padding: 8px 0; border-top: 1px solid var(--line); }
+.entries p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* Het jaar als berglandschap */
 .year { display: grid; gap: 12px; }
 .year-plot { position: relative; margin: 0 -16px; }

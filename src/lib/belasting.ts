@@ -50,7 +50,7 @@ export function weekLoad(logs: TrainingLog[], pace: number, plannedKm: (sessionI
   }
 }
 
-export type Overload = 'afstand' | 'minuten' | 'zwaar'
+export type Overload = 'afstand' | 'minuten' | 'zwaar' | 'zelf'
 
 export function overload(load: WeekLoad, plannedLong: number, plannedMinutes: number): Overload | null {
   if (load.longKm > plannedLong * RULES.overLong && load.longKm - plannedLong >= RULES.overKm) return 'afstand'

@@ -7,6 +7,7 @@ import { formatKm, formatWater, parseNumber, parseSteps } from '../lib/format'
 import { sessionsOn } from '../lib/plan'
 import type { ISODate, MealId, SupplementId } from '../lib/types'
 import { useStore } from '../store'
+import { Check } from './Check'
 import { Choice } from './Choice'
 import { FoodSheet } from './FoodSheet'
 import { Icon } from './Icon'
@@ -25,15 +26,6 @@ export function DailyCard() {
       <DayFields key={date} date={date} />
       <p className="muted">Deze week {averageSteps === null ? '' : `gemiddeld ${nl(averageSteps)} stappen en `}{rides} {rides === 1 ? 'rit' : 'ritten'} op de fiets.</p>
     </section>
-  )
-}
-
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span><Icon name="check" />{label}</span>
-    </label>
   )
 }
 
@@ -111,7 +103,8 @@ function DayFields({ date }: { date: ISODate }) {
       </fieldset>
       <fieldset className="checks-row">
         <legend>Snoepen</legend>
-        <Check label="Niet gesnoept" checked={day?.noSweets ?? false} onChange={(noSweets) => saveDay({ noSweets }, date)} />
+        <Check label="Niet gesnoept" checked={day?.noSweets === true} onChange={(on) => saveDay({ noSweets: on || undefined }, date)} />
+        <Check label="Wel gesnoept" checked={day?.noSweets === false} onChange={(on) => saveDay({ noSweets: on ? false : undefined }, date)} />
       </fieldset>
       <div>
         <div className="row">

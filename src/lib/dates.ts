@@ -14,6 +14,10 @@ export function today(now: Date = new Date()): ISODate {
   return `${p.year}-${p.month}-${p.day}`
 }
 
+/** Uur van de dag in Amsterdam, 0-23. */
+export const hourNow = (now: Date = new Date()): number =>
+  Number(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(now))
+
 function dayNumber(d: ISODate): number {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number]
   return Date.UTC(y, m - 1, day) / DAY_MS

@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MAX_WATER } from './lib/backup'
 import * as db from './lib/db'
-import { today } from './lib/dates'
+import { hourNow, today } from './lib/dates'
 import { buildPlan, type Plan } from './lib/plan'
 import type { AppData, DayCheck, DayLog, ISODate, Settings, TrainingLog } from './lib/types'
 
 interface Store extends AppData {
   now: ISODate
+  hour: number
   plan: Plan
   toast: (text: string) => void
   /** Alle acties geven true als het echt is opgeslagen. */
@@ -28,10 +29,14 @@ function upsert<T>(list: T[], item: T, same: (x: T) => boolean): T[] {
 }
 
 /** Schuift mee na middernacht en als je de app weer opent. */
-function useToday(): ISODate {
+function useClock() {
   const [now, setNow] = useState(() => today())
+  const [hour, setHour] = useState(() => hourNow())
   useEffect(() => {
-    const update = () => setNow(today())
+    const update = () => {
+      setNow(today())
+      setHour(hourNow())
+    }
     const timer = setInterval(update, 60_000)
     document.addEventListener('visibilitychange', update)
     return () => {
@@ -39,7 +44,7 @@ function useToday(): ISODate {
       document.removeEventListener('visibilitychange', update)
     }
   }, [])
-  return now
+  return { now, hour }
 }
 
 const prefersDark = matchMedia('(prefers-color-scheme: dark)')
@@ -62,7 +67,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<{ text: string } | null>(null)
   // Altijd de laatste stand, ook als je sneller tikt dan het scherm bijwerkt.
   const latestDays = useRef<DayLog[]>([])
-  const now = useToday()
+  const { now, hour } = useClock()
   useTheme(data?.settings.theme ?? 'systeem')
 
   useEffect(() => {
@@ -112,7 +117,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return ok
   }
   const store: Store = {
-    ...data, now, plan, toast,
+    ...data, now, hour, plan, toast,
     saveLog: (l) => save(db.putLog(l), (d) => ({ ...d, logs: upsert(d.logs, l, (x) => x.id === l.id) })),
     deleteLog: (id) => save(db.removeLog(id), (d) => ({ ...d, logs: d.logs.filter((x) => x.id !== id) })),
     saveCheck: (c) => save(db.putCheck(c), (d) => ({ ...d, checks: upsert(d.checks, c, (x) => x.date === c.date) })),

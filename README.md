@@ -39,10 +39,15 @@ Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
 |---|---|
 | Wedstrijden | `src/data/wedstrijden.ts` |
 | Schema, minuten, keuzemomenten, doelen | `src/data/schema.ts` |
+| Trends in je dagboek | `src/data/themas.ts` |
 | Voedingstips | `src/data/voeding.ts` |
 | Rekenregels voor het schema | `src/lib/plan.ts` |
 | Regels voor te veel en te weinig | `src/lib/belasting.ts` |
 | Regels voor het advies | `src/lib/advies.ts` |
+
+## Dagboek en trends
+
+In *Logboek* schrijf je elke dag vrije tekst. Komt een thema (`src/data/themas.ts`) in twee weken op minstens drie dagen terug, dan zie je een voorstel. Dit is woordherkenning op je eigen toestel, geen AI. *Kopieer overzicht voor Claude* zet vier weken op je klembord; er gaat niets vanzelf het toestel af.
 
 ## Ontwikkelen
 

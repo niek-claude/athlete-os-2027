@@ -27,7 +27,7 @@ export interface Plan {
   outcomes: Record<DecisionId, Outcome>
 }
 
-type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers'>
+type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers' | 'lighterWeeks'>
 
 const LOOKBACK = 4
 const halfDown = (n: number) => Math.floor(n * 2 + 1e-9) / 2
@@ -65,7 +65,7 @@ function baseLong(week: number, hasRace: boolean): number {
  * voorbije weken tellen met je eigen lopen, komende weken met de planning.
  */
 export function buildPlan(input: PlanInput, logs: TrainingLog[] = [], now: ISODate = PLAN_START): Plan {
-  const original = simulate(input, [], PLAN_START)
+  const original = simulate({ ...input, lighterWeeks: [] }, [], PLAN_START)
   if (now < PLAN_START) return original
   const plan = simulate(input, logs, now)
   plan.weeks.forEach((w, i) => {
@@ -79,7 +79,7 @@ interface Rebuild {
   km: number
 }
 
-function simulate({ days, raceEdits, answers }: PlanInput, logs: TrainingLog[], now: ISODate): Plan {
+function simulate({ days, raceEdits, answers, lighterWeeks }: PlanInput, logs: TrainingLog[], now: ISODate): Plan {
   const races = applyEdits(raceEdits)
   const running = races.filter((r) => r.status !== 'niet')
   const outcomes = {} as Record<DecisionId, Outcome>
@@ -137,7 +137,7 @@ function simulate({ days, raceEdits, answers }: PlanInput, logs: TrainingLog[], 
 
     // Te veel gedaan: deze week lichter. Meer doen dan gepland verhoogt het schema nooit.
     unlightened.push(km)
-    const light = overBefore
+    const light = overBefore ?? (lighterWeeks.includes(week) ? 'zelf' : null)
     if (light) {
       km = Math.max(RULES.minKm, halfDown(km * RULES.lighterLong))
       rebuild ??= { week: Math.max(1, week - LOOKBACK + 1), km }
@@ -157,7 +157,7 @@ function simulate({ days, raceEdits, answers }: PlanInput, logs: TrainingLog[], 
       bigJump: week > 1 && weekRaces.length > 0 && km > recentBest * 1.45 && km - recentBest > 2,
     }
     const reduced = (!weekRaces.length && km < base) || easy < normal
-    if (reduced && light) w.adjustment = { reason: 'te-veel', text: overText(light, loads.at(-1)!, planned.at(-1)!) }
+    if (reduced && light) w.adjustment = { reason: 'te-veel', text: light === 'zelf' ? 'Je koos zelf voor een lichtere week. Goed dat je luistert naar je lijf.' : overText(light, loads.at(-1)!, planned.at(-1)!) }
     else if (reduced && behind) w.adjustment = { reason: 'te-weinig', text: behindText(loads, built) }
     else if (reduced && logs.length && rebuild) w.adjustment = { reason: 'te-weinig', text: 'Je bouwt rustig op naar je gewone schema.' }
     weeks.push(w)

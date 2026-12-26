@@ -128,11 +128,16 @@ export interface DayLog {
   kcal?: Partial<Record<MealId, number>>
   /** Maaltijden met eiwit. */
   protein?: MealId[]
+  /** true = niet gesnoept, false = wel, leeg = niet ingevuld. */
   noSweets?: boolean
+  /** Zelf gemelde klachten: id's uit data/themas.ts. */
+  complaints?: string[]
   /** Gewicht in kg. */
   weight?: number
   supplements?: SupplementId[]
   food?: string
+  /** Vrije tekst uit het dagboek. */
+  note?: string
 }
 
 export type Theme = 'systeem' | 'licht' | 'donker'
@@ -147,6 +152,10 @@ export interface Settings {
   hintHidden: boolean
   /** Waterdoel in ml per dag. */
   waterGoal: number
+  /** Weken die je zelf lichter maakte. */
+  lighterWeeks: number[]
+  /** Trends die je wegtikte, met de datum waarop ze terug mogen komen. */
+  snoozed: Record<string, ISODate>
   /** Richtlijn in kcal per dag. */
   kcalGoal: number
 }

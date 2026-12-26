@@ -1,4 +1,5 @@
-import { DECISIONS, KCAL_DEFAULT, KCAL_GOALS, PLAN_START, WATER_DEFAULT, WATER_GOALS } from '../data/schema'
+import { DECISIONS, KCAL_DEFAULT, KCAL_GOALS, PLAN_START, WEEKS, WATER_DEFAULT, WATER_GOALS } from '../data/schema'
+import { COMPLAINTS } from '../data/themas'
 import { RACES } from '../data/wedstrijden'
 import { MEALS, SUPPLEMENTS, WEIGHT, normalizeDay } from './dagelijks'
 import { isISODate } from './dates'
@@ -11,7 +12,7 @@ const VERSION = 1
 export const MAX_KCAL = 10_000
 export const MAX_WATER = 10_000
 
-export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
+export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -62,10 +63,12 @@ function readDay(v: unknown): DayLog {
     ...(v.bikeBack === true && { bikeBack: true }),
     ...(v.weight !== undefined && { weight: v.weight as number }),
     ...(Array.isArray(v.supplements) && { supplements: SUPPLEMENTS.map((x) => x.id).filter((id) => (v.supplements as unknown[]).includes(id)) }),
-    ...(v.noSweets === true && { noSweets: true }),
+    ...(typeof v.noSweets === 'boolean' && { noSweets: v.noSweets }),
+    ...(Array.isArray(v.complaints) && { complaints: COMPLAINTS.map((c) => c.id).filter((id) => (v.complaints as unknown[]).includes(id)) }),
     ...(kcal.length > 0 && { kcal: Object.fromEntries(kcal) }),
     ...(Array.isArray(v.protein) && { protein: ids.filter((id) => (v.protein as unknown[]).includes(id)) }),
     ...(typeof v.food === 'string' && v.food && { food: v.food }),
+    ...(typeof v.note === 'string' && v.note && { note: v.note }),
   })
 }
 
@@ -95,6 +98,8 @@ export function readSettings(v: unknown): Settings {
   }
   if (oneOf(v.theme, ['systeem', 'licht', 'donker'])) s.theme = v.theme
   s.welcomed = v.welcomed === true
+  if (Array.isArray(v.lighterWeeks)) s.lighterWeeks = [...new Set(v.lighterWeeks as number[])].filter((w) => Number.isInteger(w) && w >= 1 && w <= WEEKS)
+  if (isObj(v.snoozed)) for (const { id } of COMPLAINTS) if (isISODate(v.snoozed[id])) s.snoozed[id] = v.snoozed[id]
   if (KCAL_GOALS.includes(v.kcalGoal as number)) s.kcalGoal = v.kcalGoal as number
   if (WATER_GOALS.includes(v.waterGoal as number)) s.waterGoal = v.waterGoal as number
   s.hintHidden = v.hintHidden === true
