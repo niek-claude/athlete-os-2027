@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Choice } from '../components/Choice'
+import { CheckFields } from '../components/CheckFields'
 import { DecisionCard } from '../components/DecisionCard'
 import { LongRunTips } from '../components/LongRunCard'
 import { InstallHint } from '../components/InstallHint'
@@ -111,25 +111,19 @@ export function Vandaag() {
 }
 
 function CheckCard({ check }: { check?: DayCheck }) {
-  const { now, plan, checks, saveCheck } = useStore()
+  const { now, plan, checks } = useStore()
   const planned = sessionsOn(plan, now)
   const advice = advise(check, checks, planned.length > 0, planned.some((s) => s.kind === 'kracht'))
   const complete = Boolean(check?.sleep && check.legs && check.pain && check.sick)
   // Al ingevuld bij het openen: toon alleen het advies.
   const [editing, setEditing] = useState(!complete)
-  const set = (change: Partial<DayCheck>) => saveCheck({ ...check, date: now, ...change })
   return (
     <section className="card">
       <div className="card-head">
         <h2>{editing ? t('Hoe gaat het vandaag?', 'How are you today?') : t('Je dagcheck', 'Your daily check')}</h2>
         {complete && <button className="quiet" onClick={() => setEditing(!editing)}>{editing ? t('Klaar', 'Done') : t('Wijzig', 'Edit')}</button>}
       </div>
-      {editing && <div className="checks">
-        <Choice label={t('Slaap', 'Sleep')} options={[{ id: 'goed', label: t('Goed', 'Good') }, { id: 'slecht', label: t('Slecht', 'Bad') }]} value={check?.sleep} onChange={(sleep) => set({ sleep })} />
-        <Choice label={t('Benen', 'Legs')} options={[{ id: 'fris', label: t('Fris', 'Fresh') }, { id: 'zwaar', label: t('Zwaar', 'Heavy') }]} value={check?.legs} onChange={(legs) => set({ legs })} />
-        <Choice label={t('Pijn', 'Pain')} options={[{ id: 'nee', label: t('Nee', 'No') }, { id: 'ja', label: t('Ja', 'Yes') }]} value={check?.pain} onChange={(pain) => set({ pain })} />
-        <Choice label={t('Ziek', 'Ill')} options={[{ id: 'nee', label: t('Nee', 'No') }, { id: 'ziek', label: t('Ziek', 'Ill') }, { id: 'koorts', label: t('Koorts', 'Fever') }]} value={check?.sick} onChange={(sick) => set({ sick })} />
-      </div>}
+      {editing && <CheckFields date={now} />}
       <div aria-live="polite">
         {advice && (
           <div className={`advice ${advice.level}`}>

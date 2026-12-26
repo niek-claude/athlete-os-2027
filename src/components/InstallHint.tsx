@@ -5,12 +5,14 @@ import { t } from '../lib/taal'
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 const browserName = () => /CriOS/.test(navigator.userAgent) ? 'Chrome' : t('je browser', 'your browser')
 const isInstalled = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+/** Op een iPhone, maar niet geopend via het icoon. */
+export const inBrowser = isApple && !isInstalled
 
 /** Op iPhone hebben de browser en het icoon elk hun eigen opslag. Installeer dus voor je eerste log. */
 export function InstallHint() {
   const { settings, saveSettings } = useStore()
   const browser = browserName()
-  if (!isApple || isInstalled || settings.hintHidden) return null
+  if (!inBrowser || settings.hintHidden) return null
   return (
     <section className="card adjusted">
       <h2>{t('Zet hem eerst op je beginscherm', 'First add it to your home screen')}</h2>

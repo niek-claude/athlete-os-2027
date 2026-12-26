@@ -1,16 +1,16 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { LIMITS, MAX_SUPPLEMENTS } from '../data/schema'
-import { parseBackup } from '../lib/backup'
 import { exportFile, nextBackup } from '../lib/export'
 import { TRACKS, supplementLabel } from '../lib/dagelijks'
 import { dayNames } from '../lib/dates'
 import { newId } from '../lib/logboek'
 import { daysAreSpread, daysAreValid } from '../lib/plan'
-import type { AppData, Theme, TrainingDays } from '../lib/types'
+import type { Theme, TrainingDays } from '../lib/types'
 import { useStore } from '../store'
 import { Choice } from './Choice'
 import { Icon } from './Icon'
 import { DayChips, NumberField, Toggle } from './SettingFields'
+import { useRestore } from './Restore'
 import { Sheet } from './Sheet'
 import { LANGS, t } from '../lib/taal'
 
@@ -35,13 +35,11 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 )
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
-  const { settings, logs, checks, days: dayLogs, now, saveSettings, importData, toast } = useStore()
+  const { settings, logs, checks, days: dayLogs, now, saveSettings, toast } = useStore()
   const [days, setDays] = useState<TrainingDays>(settings.days)
-  const [pending, setPending] = useState<AppData | null>(null)
   const [newSupplement, setNewSupplement] = useState('')
   const [partner, setPartner] = useState(settings.strengthWith)
-  const [error, setError] = useState('')
-  const file = useRef<HTMLInputElement>(null)
+  const restore = useRestore(onClose)
 
   const valid = daysAreValid(days)
   const update = async (next: TrainingDays) => {
@@ -51,23 +49,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
   const saveFile = async () => {
     if (await exportFile({ logs, checks, days: dayLogs, settings }, now)) await saveSettings({ backupDue: nextBackup(now) })
-  }
-
-  const readFile = async (f: File | undefined) => {
-    setError('')
-    setPending(null)
-    if (!f) return
-    try {
-      setPending(parseBackup(await f.text()))
-    } catch (e) {
-      setError((e as Error).message)
-    }
-    file.current!.value = ''
-  }
-  const confirmImport = async () => {
-    if (!(await importData({ ...pending!, settings: { ...pending!.settings, backupDue: nextBackup(now) } }))) return
-    toast(t('Je gegevens staan terug.', 'Your data has been restored.'))
-    onClose()
   }
 
   const { easy, long, strength } = days
@@ -147,19 +128,9 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <p>{t('Je gegevens staan alleen op dit toestel. Eens per maand herinnert de app je aan een export.', 'Your data is only on this device. Once a month the app reminds you to export.')}</p>
       <div className="row">
         <button onClick={saveFile}>{t('Exporteren', 'Export')}</button>
-        <button onClick={() => file.current!.click()}>{t('Importeren', 'Import')}</button>
+        <button onClick={restore.open}>{t('Importeren', 'Import')}</button>
       </div>
-      <input ref={file} type="file" accept=".json,application/json" hidden aria-label={t('Back-upbestand', 'Backup file')} onChange={(e) => readFile(e.target.files?.[0])} />
-      {error && <p className="error" role="alert">{error}</p>}
-      {pending && (
-        <div className="card" role="alert">
-          <p>{t(`Dit bestand heeft ${pending.logs.length} trainingen. Je hebt er nu ${logs.length}. Importeren vervangt alles op dit toestel.`, `This file has ${pending.logs.length} sessions. You now have ${logs.length}. Importing replaces everything on this device.`)}</p>
-          <div className="row">
-            <button className="primary" onClick={confirmImport}>{t('Vervangen', 'Replace')}</button>
-            <button onClick={() => setPending(null)}>{t('Annuleren', 'Cancel')}</button>
-          </div>
-        </div>
-      )}
+      {restore.view}
     </Sheet>
   )
 }

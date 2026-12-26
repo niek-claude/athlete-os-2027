@@ -6,6 +6,11 @@ import { t } from '../lib/taal'
 export function Sheet({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  // Een veld bewaart als je het verlaat. Op iPhone verlaat een tik op een knop het veld niet vanzelf.
+  const close = () => {
+    (document.activeElement as HTMLElement | null)?.blur()
+    onClose?.()
+  }
   useEffect(() => {
     const dialog = ref.current!
     if (!dialog.open) dialog.showModal()
@@ -23,14 +28,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose?: (
       onCancel={(e) => {
         if (e.target !== e.currentTarget) return
         e.preventDefault()
-        onClose?.()
+        close()
       }}
-      onClick={(e) => e.target === e.currentTarget && onClose?.()}
+      onClick={(e) => e.target === e.currentTarget && close()}
     >
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 id={id} tabIndex={-1} autoFocus>{title}</h2>
-          {onClose && <button type="button" className="icon-button" aria-label={t('Sluiten', 'Close')} onClick={onClose}><Icon name="close" /></button>}
+          {onClose && <button type="button" className="icon-button" aria-label={t('Sluiten', 'Close')} onClick={close}><Icon name="close" /></button>}
         </div>
         {children}
       </div>

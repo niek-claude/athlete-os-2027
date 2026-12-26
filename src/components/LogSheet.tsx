@@ -3,18 +3,18 @@ import { dayNames, daysBetween, isISODate, weekday } from '../lib/dates'
 import { inputNumber, parseNumber } from '../lib/format'
 import { FEELINGS, SPORTS, hasDistance, newId, sortLogs, sportFor } from '../lib/logboek'
 import { linkSession } from '../lib/plan'
-import type { Feeling, Session, Sport, TrainingLog } from '../lib/types'
+import type { Feeling, ISODate, Session, Sport, TrainingLog } from '../lib/types'
 import { useStore } from '../store'
 import { Choice } from './Choice'
 import { Sheet } from './Sheet'
 import { t } from '../lib/taal'
 
-export function LogSheet({ log, session, onClose }: { log?: TrainingLog; session?: Session; onClose: () => void }) {
+export function LogSheet({ log, session, date: day, onClose }: { log?: TrainingLog; session?: Session; date?: ISODate; onClose: () => void }) {
   const { now, logs, saveLog, deleteLog, toast } = useStore()
   // Kracht duurt meestal even lang: neem de vorige keer over.
   const lastStrength = sortLogs(logs).find((l) => l.sport === 'kracht')?.minutes
   const [sport, setSport] = useState<Sport>(log?.sport ?? (session ? sportFor(session) : 'hardlopen'))
-  const [date, setDate] = useState(log?.date ?? now)
+  const [date, setDate] = useState(log?.date ?? day ?? now)
   const [minutes, setMinutes] = useState(inputNumber(log?.minutes ?? session?.minutes ?? (session?.kind === 'kracht' ? lastStrength : undefined)))
   const [km, setKm] = useState(inputNumber(log?.km ?? session?.km))
   const [feeling, setFeeling] = useState<Feeling>(log?.feeling ?? 'goed')

@@ -93,6 +93,13 @@ export const BADGE_IDS = ['eerste-training', 'km-5', 'km-10', 'km-21', 'km-42', 
 export const nextBadge = (badges: Badge[]): Badge | null =>
   badges.filter((b) => !b.earned && b.goal > 1 && b.value > 0 && !b.id.startsWith('km-')).sort((a, b) => b.value / b.goal - a.value / a.goal)[0] ?? null
 
+/** Dagen waarop je iets invulde. */
+export const filledDates = ({ logs, days, checks }: Pick<AppData, 'logs' | 'days' | 'checks'>, now: ISODate): Set<ISODate> =>
+  new Set([
+    ...logs.map((l) => l.date), ...checks.map((c) => c.date),
+    ...days.filter((d) => Object.entries(d).some(([k, v]) => k !== 'date' && v !== undefined && v !== 0 && v !== '' && !(Array.isArray(v) && !v.length))).map((d) => d.date),
+    ].filter((d) => d <= now))
+
 export const STREAK_DAYS = 4
 
 export interface Streak {
@@ -105,10 +112,7 @@ export interface Streak {
 
 /** Een week telt bij vier ingevulde dagen. Een week met pijn of ziekte breekt de reeks nooit. */
 export function weekStreak({ logs, days, checks }: Pick<AppData, 'logs' | 'days' | 'checks'>, now: ISODate): Streak {
-  const filled = new Set([
-    ...logs.map((l) => l.date), ...checks.map((c) => c.date),
-    ...days.filter((d) => Object.entries(d).some(([k, v]) => k !== 'date' && v !== undefined && v !== 0 && v !== '' && !(Array.isArray(v) && !v.length))).map((d) => d.date),
-  ].filter((d) => d <= now))
+  const filled = filledDates({ logs, days, checks }, now)
   const inWeek = (monday: ISODate) => Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => filled.has(d)).length
   const monday = addDays(now, -weekday(now))
   const current = inWeek(monday)

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MAX_WATER } from '../lib/backup'
 import { EAT_ON_ROUTE_KM } from '../data/voeding'
 import { WEIGHT, averageWeight, losesFast, supplementLabel, totalKcal, weekSummary } from '../lib/dagelijks'
 import { addDays, weekday } from '../lib/dates'
@@ -48,7 +49,8 @@ function DaySummary() {
   return <span className="day-summary">{rows.filter(([on]) => on).map(([, label, value]) => <span key={label}><span className="muted">{label}</span> <b>{value}</b></span>)}</span>
 }
 
-function DayFields({ date }: { date: ISODate }) {
+/** Alles wat je op één dag bijhoudt. Bewaart meteen. */
+export function DayFields({ date }: { date: ISODate }) {
   const { now, plan, days, settings, saveDay, toast } = useStore()
   const day = days.find((d) => d.date === date)
   const [steps, setSteps] = useState(day?.steps?.toString() ?? '')
@@ -60,6 +62,8 @@ function DayFields({ date }: { date: ISODate }) {
   const kcal = totalKcal(day)
   const [eaten, setEaten] = useState(kcal?.toString() ?? '')
   useEffect(() => setEaten(kcal?.toString() ?? ''), [kcal])
+  const [water, setWater] = useState(day?.water?.toString() ?? '')
+  useEffect(() => setWater(day?.water?.toString() ?? ''), [day?.water])
   const { track } = settings
   const bike = track.bike && Boolean(settings.bikeDays.includes(weekday(date)) || day?.bikeTo || day?.bikeBack)
   const supplements = track.supplements && settings.supplements.length > 0
@@ -87,6 +91,12 @@ function DayFields({ date }: { date: ISODate }) {
   const setSupplement = (id: string, on: boolean) => {
     const rest = (day?.supplements ?? []).filter((x) => x !== id)
     saveDay({ supplements: on ? [...rest, id] : rest }, date)
+  }
+  const saveWater = () => {
+    const text = water.replace(/\s*ml$/i, '').trim().replace(/[.,](?=\d{3}$)/, '')
+    const ml = text ? Number(text) : undefined
+    if (ml !== undefined && !(/^\d+$/.test(text) && ml <= MAX_WATER)) return toast(t('Vul je water in ml in, bijvoorbeeld 2500.', 'Enter your water in ml, for example 2500.'))
+    if (ml !== day?.water) saveDay({ water: ml }, date)
   }
   const saveKcal = () => {
     const n = eaten.trim() ? parseKcal(eaten) : undefined
@@ -117,7 +127,10 @@ function DayFields({ date }: { date: ISODate }) {
       </fieldset>}
       {(bike || track.water) && <h3 className="day-part">{t('Overdag', 'Daytime')}</h3>}
       {track.water && date === now && <WaterMeter />}
-      {track.water && date !== now && <p className="muted">{t(`Water: ${formatWater(day?.water ?? 0)} van ${formatWater(settings.waterGoal)}.`, `Water: ${formatWater(day?.water ?? 0)} of ${formatWater(settings.waterGoal)}.`)}</p>}
+      {track.water && date !== now && <label className="field">
+        {t('Water (ml)', 'Water (ml)')}
+        <input inputMode="numeric" autoComplete="off" placeholder={num(settings.waterGoal)} value={water} onChange={(e) => setWater(e.target.value)} onBlur={saveWater} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      </label>}
       {bike && <fieldset className="checks-row">
         <legend>{t('Fietsen', 'Cycling')}</legend>
         <Check label={t('Terug op de fiets', 'Cycled back')} checked={day?.bikeBack ?? false} onChange={(bikeBack) => saveDay({ bikeBack }, date)} />

@@ -57,6 +57,10 @@ Badges staan in `src/lib/badges.ts`. Een week telt voor je reeks bij 4 ingevulde
 
 Zondag vanaf 17 uur (en nog op maandag en dinsdag) staat de weekterugblik op Vandaag (`src/lib/terugblik.ts`). Je kiest één ding om op te letten. Eens per 30 dagen vraagt de app om een back-up (`src/lib/export.ts`).
 
+## Geschiedenis
+
+In *Logboek* staat een maandkalender (`src/components/History.tsx`). Tik op een dag om alles van die dag te bekijken of aan te vullen. Op iPhone hebben de browser en het icoon elk hun eigen opslag: een lege app wijst je daarop en kan een back-up terugzetten.
+
 ## Taal
 
 Nederlands of Engels kies je bovenaan *Instellingen*. In de code staat elke tekst in beide talen naast elkaar: `t('Opslaan', 'Save')` (`src/lib/taal.ts`). Vaste lijsten gebruiken een getter, zodat ze meewisselen.

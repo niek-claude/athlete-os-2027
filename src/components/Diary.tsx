@@ -24,7 +24,7 @@ export function Diary() {
     <section className="card">
       <h2>{t('Dagboek', 'Diary')}</h2>
       <Choice label={t('Dag', 'Day')} options={[{ id: 'gisteren', label: t('Gisteren', 'Yesterday') }, { id: 'vandaag', label: t('Vandaag', 'Today') }]} value={which} onChange={setWhich} />
-      <Entry key={date} date={date} />
+      <DiaryEntry key={date} date={date} />
       {earlier.length > 0 && (
         <details>
           <summary>{t(`Eerdere dagen (${earlier.length})`, `Earlier days (${earlier.length})`)}</summary>
@@ -37,7 +37,8 @@ export function Diary() {
   )
 }
 
-function Entry({ date }: { date: ISODate }) {
+/** Dagboektekst van één dag. */
+export function DiaryEntry({ date }: { date: ISODate }) {
   const { days, saveDay, toast } = useStore()
   const saved = days.find((d) => d.date === date)?.note ?? ''
   const [text, setText] = useState(saved)
