@@ -45,6 +45,14 @@ Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
 | Regels voor te veel en te weinig | `src/lib/belasting.ts` |
 | Regels voor het advies | `src/lib/advies.ts` |
 
+## Home, vragen en score
+
+Home stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts`). De weekscore (`src/lib/score.ts`) is het deel van je ingevulde doelen dat je haalde. Kcal, gewicht en gemiste trainingen tellen niet mee. Vandaag telt alleen mee wat al gelukt is.
+
+## Stappen
+
+Een webapp kan geen stappen tellen als hij dicht is en mag Gezondheid niet lezen. Laat de opdracht daarom elke avond vanzelf lopen (Opdrachten → Automatisering → Tijdstip → Voer direct uit). Hij kopieert je stappen, daarna is het één tik op *Plak uit Gezondheid*.
+
 ## Instellingen
 
 Doelen, wat je bijhoudt, supplementen, loop-, kracht- en fietsdagen, hoe snel het schema opbouwt en of je tips krijgt, pas je aan in de app. Standaardwaarden staan in `src/data/schema.ts` en `src/lib/backup.ts`.

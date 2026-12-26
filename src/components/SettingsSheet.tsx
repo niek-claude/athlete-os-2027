@@ -145,7 +145,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </Section>
 
       <Section title="Tips en trends">
-        <Toggle label="Geef mij tips op Vandaag" checked={settings.tips} onChange={(tips) => saveSettings({ tips })} />
+        <Toggle label="Geef mij tips op Home" checked={settings.tips} onChange={(tips) => saveSettings({ tips })} />
         <Choice label="Iets is een trend na" options={[2, 3, 4, 5].map((n) => ({ id: n, label: `${n} dagen` }))} value={settings.trendMin} onChange={(trendMin) => saveSettings({ trendMin })} />
       </Section>
 

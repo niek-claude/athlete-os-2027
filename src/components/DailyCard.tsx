@@ -39,7 +39,9 @@ function DayFields({ date }: { date: ISODate }) {
   const [eating, setEating] = useState(false)
   const kcal = totalKcal(day)
   const { track } = settings
-  const bikeDay = settings.bikeDays.includes(weekday(date)) || day?.bikeTo || day?.bikeBack
+  const bike = track.bike && Boolean(settings.bikeDays.includes(weekday(date)) || day?.bikeTo || day?.bikeBack)
+  const supplements = track.supplements && settings.supplements.length > 0
+  const food = track.kcal || track.protein
   const long = sessionsOn(plan, date).some((s) => (s.km ?? 0) >= EAT_ON_ROUTE_KM)
 
   const saveSteps = () => {
@@ -72,6 +74,7 @@ function DayFields({ date }: { date: ISODate }) {
 
   return (
     <div className="daily">
+      {(track.weight || supplements || bike) && <h3 className="day-part">Ochtend</h3>}
       {track.weight && <div>
         <div className="row">
           <label className="field">
@@ -82,12 +85,17 @@ function DayFields({ date }: { date: ISODate }) {
         </div>
         {date === now && losesFast(days, now) && <p className="note">Je gemiddelde zakt snel. Eet wat meer, zeker rond je lopen.</p>}
       </div>}
-      {track.supplements && settings.supplements.length > 0 && <fieldset className="checks-row wrap">
+      {supplements && <fieldset className="checks-row wrap">
         <legend>Supplementen</legend>
         {settings.supplements.map((x) => <Check key={x.id} label={x.label} checked={day?.supplements?.includes(x.id) ?? false} onChange={(v) => setSupplement(x.id, v)} />)}
       </fieldset>}
-      {(track.kcal || track.protein) && <div>
-        <h3>Voeding</h3>
+      {bike && <fieldset className="checks-row">
+        <legend>Fietsen</legend>
+        <Check label="Heen op de fiets" checked={day?.bikeTo ?? false} onChange={(bikeTo) => saveDay({ bikeTo }, date)} />
+      </fieldset>}
+      {(food || bike || (track.water && date !== now)) && <h3 className="day-part">Overdag</h3>}
+      {food && <div>
+        <h4>Voeding</h4>
         {track.kcal && <button className="meter" onClick={() => setEating(true)}>
           <span><strong>{nl(kcal ?? 0)}</strong> van {nl(settings.kcalGoal)} kcal</span>
           <Icon name="plus" />
@@ -99,16 +107,12 @@ function DayFields({ date }: { date: ISODate }) {
         </fieldset>}
         {long && <p className="note">Lange loop op deze dag. Eet gerust meer dan {nl(settings.kcalGoal)} kcal, je lijf heeft het nodig.</p>}
       </div>}
-      {track.bike && bikeDay && <fieldset className="checks-row">
-        <legend>Fietsen naar werk</legend>
-        <Check label="Heen" checked={day?.bikeTo ?? false} onChange={(bikeTo) => saveDay({ bikeTo }, date)} />
-        <Check label="Terug" checked={day?.bikeBack ?? false} onChange={(bikeBack) => saveDay({ bikeBack }, date)} />
+      {track.water && date !== now && <p className="muted">Water: {formatWater(day?.water ?? 0)} van {formatWater(settings.waterGoal)}.</p>}
+      {bike && <fieldset className="checks-row">
+        <legend>Fietsen</legend>
+        <Check label="Terug op de fiets" checked={day?.bikeBack ?? false} onChange={(bikeBack) => saveDay({ bikeBack }, date)} />
       </fieldset>}
-      {track.sweets && <fieldset className="checks-row">
-        <legend>Snoepen</legend>
-        <Check label="Niet gesnoept" checked={day?.noSweets === true} onChange={(on) => saveDay({ noSweets: on || undefined }, date)} />
-        <Check label="Wel gesnoept" checked={day?.noSweets === false} onChange={(on) => saveDay({ noSweets: on ? false : undefined }, date)} />
-      </fieldset>}
+      {(track.steps || track.sweets) && <h3 className="day-part">Avond</h3>}
       {track.steps && <div>
         <div className="row">
           <label className="field">
@@ -120,7 +124,11 @@ function DayFields({ date }: { date: ISODate }) {
         <progress max={settings.stepGoal} value={Math.min(day?.steps ?? 0, settings.stepGoal)} aria-label={`Stappen van ${settings.stepGoal}`} />
         {(day?.steps ?? 0) >= settings.stepGoal && <p className="muted">Je {nl(settings.stepGoal)} stappen zijn binnen.</p>}
       </div>}
-      {track.water && date !== now && <p className="muted">Water: {formatWater(day?.water ?? 0)} van {formatWater(settings.waterGoal)}.</p>}
+      {track.sweets && <fieldset className="checks-row">
+        <legend>Snoepen</legend>
+        <Check label="Niet gesnoept" checked={day?.noSweets === true} onChange={(on) => saveDay({ noSweets: on || undefined }, date)} />
+        <Check label="Wel gesnoept" checked={day?.noSweets === false} onChange={(on) => saveDay({ noSweets: on ? false : undefined }, date)} />
+      </fieldset>}
       {eating && <FoodSheet date={date} onClose={() => setEating(false)} />}
     </div>
   )

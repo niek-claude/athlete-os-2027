@@ -1,43 +1,34 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
 import { DailyCard } from '../components/DailyCard'
-import { DecisionCard } from '../components/DecisionCard'
 import { Icon } from '../components/Icon'
-import { InstallHint } from '../components/InstallHint'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
-import { TrendCards } from '../components/TrendCards'
 import { WaterBar } from '../components/WaterBar'
 import { PLAN_START } from '../data/schema'
 import { foodTips } from '../data/voeding'
 import { DISCLAIMER, advise } from '../lib/advies'
 import { addDays, daysBetween, formatDate, formatDay } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
-import { nextRace, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
-import { tipForNow } from '../lib/tipvannu'
-import { findTrends } from '../lib/trends'
+import { nextRace, nextSession, sessionsOn, weekOf } from '../lib/plan'
 import type { DayCheck, Session } from '../lib/types'
 import { useStore } from '../store'
 
 export function Vandaag() {
-  const { now, hour, plan, logs, checks, days, settings } = useStore()
+  const { now, plan, logs, checks, settings } = useStore()
   const [logging, setLogging] = useState<{ session?: Session } | null>(null)
   const next = nextSession(plan, logs, now)
   const race = nextRace(plan.races, now)
-  const decision = openDecision(settings, plan.races, now)
   const planned = sessionsOn(plan, now)
   const check = checks.find((c) => c.date === now)
   const advice = advise(check, checks, planned.length > 0, planned.some((s) => s.kind === 'kracht'))
   const week = plan.weeks[weekOf(now) - 1]
   const adjustment = week?.adjustment
-  const sweetTrend = findTrends({ days, logs, checks }, now, settings).some((t) => t.theme.id === 'snoep')
-  const tip = !settings.tips ? null : tipForNow(days.find((d) => d.date === now), check, hour, settings, sweetTrend)
   const weekLabel = now < PLAN_START ? `Aanloop naar week 1 op ${formatDate(PLAN_START)}` : week ? `Week ${week.week} van 52` : ''
   const pause = next?.date === now && advice && advice.level !== 'gaan' ? advice : null
 
   return (
     <>
-      <InstallHint />
       <section className="hero">
         <Panorama />
         {next?.date === now ? (
@@ -61,7 +52,6 @@ export function Vandaag() {
           </article>
         )}
       </section>
-      {tip && <p className="tip"><strong>Tip voor nu.</strong> {tip}</p>}
       <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> Andere training loggen</button>
 
       {adjustment && (
@@ -71,10 +61,8 @@ export function Vandaag() {
           {week!.longKm < week!.originalKm && <p><strong>Lange loop deze week: {formatKm(week!.longKm)} km</strong> in plaats van {formatKm(week!.originalKm)} km.</p>}
         </section>
       )}
-      <TrendCards single />
-      {decision && <DecisionCard decision={decision} />}
-      <DailyCard key={`day-${now}`} />
       <CheckCard key={`check-${now}`} check={check} />
+      <DailyCard key={`day-${now}`} />
       {race && (
         <a className="card countdown" href="#wedstrijden">
           <strong>{daysBetween(now, race.date)}</strong>

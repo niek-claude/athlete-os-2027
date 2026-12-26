@@ -67,6 +67,7 @@ function readDay(v: unknown): DayLog {
     ...(Array.isArray(v.supplements) && { supplements: (v.supplements as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 50) }),
     ...(typeof v.noSweets === 'boolean' && { noSweets: v.noSweets }),
     ...(Array.isArray(v.complaints) && { complaints: COMPLAINTS.map((c) => c.id).filter((id) => (v.complaints as unknown[]).includes(id)) }),
+    ...(Array.isArray(v.answered) && { answered: v.answered.filter((x): x is string => typeof x === 'string').slice(0, 30) }),
     ...(kcal.length > 0 && { kcal: Object.fromEntries(kcal) }),
     ...(Array.isArray(v.protein) && { protein: ids.filter((id) => (v.protein as unknown[]).includes(id)) }),
     ...(typeof v.food === 'string' && v.food && { food: v.food }),
