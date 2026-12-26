@@ -1,0 +1,376 @@
+import { DECISIONS, EASY_MINUTES, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_WALK_UNTIL, WEEKS } from '../data/schema'
+import { RACES } from '../data/wedstrijden'
+import { addDays, daysBetween } from './dates'
+import { RULES, overload, usualPace, weekLoad, type Overload, type WeekLoad } from './belasting'
+import { formatKm } from './format'
+import { isRun } from './logboek'
+import type { ActiveRace, Answer, Decision, DecisionId, ISODate, PlanWeek, Session, SessionKind, Settings, TrainingDays, TrainingLog } from './types'
+
+export const PLAN_END = addDays(PLAN_START, WEEKS * 7 - 1)
+
+/** Weeknummer in het plan. Kan buiten 1-52 vallen. */
+export const weekOf = (d: ISODate): number => Math.floor(daysBetween(PLAN_START, d) / 7) + 1
+export const weekStart = (week: number): ISODate => addDays(PLAN_START, (week - 1) * 7)
+export const easyMinutes = (week: number): number => EASY_MINUTES.find(([until]) => week <= until)![1]
+
+export interface Outcome {
+  answer: Answer
+  /** Nog niet beantwoord: het schema gaat uit van dit antwoord. */
+  provisional: boolean
+  /** Lange loop die in de week van de vraag op het schema stond. */
+  plannedKm: number
+}
+
+export interface Plan {
+  weeks: PlanWeek[]
+  races: ActiveRace[]
+  outcomes: Record<DecisionId, Outcome>
+}
+
+type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers'>
+
+const LOOKBACK = 4
+const halfDown = (n: number) => Math.floor(n * 2 + 1e-9) / 2
+/** Hoogstens 15% erbij, met minimaal 1 en maximaal 2 km. */
+export const nextStep = (km: number) => halfDown(km + Math.min(2, Math.max(1, km * 0.15)))
+
+export function applyEdits(edits: Settings['raceEdits']): ActiveRace[] {
+  return RACES.map((race) => {
+    const e = edits[race.id] ?? {}
+    const km = e.km ?? race.km
+    return {
+      ...race,
+      date: e.date ?? race.date,
+      km,
+      price: e.price ?? race.price,
+      // De kanttekening klopt niet meer zodra je zelf een waarde invult.
+      dateNote: e.date && e.date !== race.date ? undefined : race.dateNote,
+      priceNote: e.price !== undefined && e.price !== race.price ? undefined : race.priceNote,
+      status: e.status ?? 'open',
+      runKm: km,
+    }
+  }).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Lange loop volgens het gewone schema, ook als de wedstrijd uit die week weg is. */
+function baseLong(week: number, hasRace: boolean): number {
+  const km = LONG_KM[week - 1]!
+  const wasRaceWeek = RACES.some((r) => weekOf(r.date) === week)
+  if (hasRace || !wasRaceWeek) return km
+  return Math.min(km, LONG_KM[week - 2] ?? km, LONG_KM[week] ?? km)
+}
+
+/**
+ * Bouwt het jaar op. Met logs en de datum van vandaag volgt het schema wat je echt deed:
+ * voorbije weken tellen met je eigen lopen, komende weken met de planning.
+ */
+export function buildPlan(input: PlanInput, logs: TrainingLog[] = [], now: ISODate = PLAN_START): Plan {
+  const original = simulate(input, [], PLAN_START)
+  if (now < PLAN_START) return original
+  const plan = simulate(input, logs, now)
+  plan.weeks.forEach((w, i) => {
+    w.originalKm = original.weeks[i]!.longKm
+  })
+  return plan
+}
+
+interface Rebuild {
+  week: number
+  km: number
+}
+
+function simulate({ days, raceEdits, answers }: PlanInput, logs: TrainingLog[], now: ISODate): Plan {
+  const races = applyEdits(raceEdits)
+  const running = races.filter((r) => r.status !== 'niet')
+  const outcomes = {} as Record<DecisionId, Outcome>
+  const current = weekOf(now)
+  const pace = usualPace(logs)
+  const weeks: PlanWeek[] = []
+  /** Per week de km waarop je verder bouwt: gelopen als de week voorbij is, anders gepland. */
+  const built: number[] = []
+  const loads: WeekLoad[] = []
+  /** Geplande km zonder tijdelijke lichtere week: één drukke week keert een keuzemoment niet om. */
+  const unlightened: number[] = []
+  let rebuild: Rebuild | null = null
+  let activeWeeks = 0
+  let overBefore: Overload | null = null
+
+  for (let week = 1; week <= WEEKS; week++) {
+    const planned = weeks.map((w) => w.longKm)
+    let saidNo = false
+    for (const d of DECISIONS.filter((x) => weekOf(x.date) === week - 1)) {
+      const plannedKm = planned[week - 2]!
+      const given = answers[d.id]
+      const answer = given ?? (unlightened[week - 2]! >= d.askKm * RULES.onTrack ? 'ja' : 'nee')
+      outcomes[d.id] = { answer, provisional: !given, plannedKm }
+      if (given === 'ja') {
+        rebuild = null
+        built[week - 2] = Math.max(built[week - 2]!, d.askKm)
+      }
+      if (given === 'nee') {
+        rebuild = { week, km: d.restartKm }
+        saidNo = true
+      }
+      if (answer === 'nee') shorten(races, d)
+    }
+
+    // Te weinig gedaan: ga verder vanaf wat je echt liep.
+    let behind = false
+    if (week > 1 && week <= current) {
+      const limit = limitFromLogs(built, planned, loads)
+      if (limit !== null) {
+        behind = true
+        rebuild = { week, km: saidNo ? Math.min(limit, rebuild!.km) : limit }
+      }
+    }
+
+    const weekRaces = running.filter((r) => weekOf(r.date) === week)
+    const base = baseLong(week, weekRaces.length > 0)
+    let km = base
+    let share = 1
+    if (rebuild) {
+      const recent = built.slice(Math.max(rebuild.week, week - LOOKBACK) - 1, week - 1)
+      const limit = recent.length ? nextStep(Math.max(...recent)) : rebuild.km
+      km = Math.min(base, limit)
+      if (logs.length || behind) share = Math.min(1, limit / Math.max(...LONG_KM.slice(Math.max(0, week - LOOKBACK), week)))
+    }
+
+    // Te veel gedaan: deze week lichter. Meer doen dan gepland verhoogt het schema nooit.
+    unlightened.push(km)
+    const light = overBefore
+    if (light) {
+      km = Math.max(RULES.minKm, halfDown(km * RULES.lighterLong))
+      rebuild ??= { week: Math.max(1, week - LOOKBACK + 1), km }
+      share *= RULES.lighterEasy
+    }
+    if (weekRaces.length) km = Math.max(...weekRaces.map((r) => r.runKm))
+
+    // De opbouw met wandelpauzes duurt vier weken waarin je echt liep.
+    const buildWeek = activeWeeks + 1 <= RUN_WALK_UNTIL ? Math.min(week, activeWeeks + 1) : Math.max(week, RUN_WALK_UNTIL + 1)
+    const normal = easyMinutes(week)
+    const easy = Math.min(normal, easyMinutes(buildWeek), share < 1 ? lighter(normal, share) : normal)
+    const start = weekStart(week)
+    const recentBest = Math.max(...built.slice(Math.max(0, week - 1 - LOOKBACK)))
+    const w: PlanWeek = {
+      week, start, end: addDays(start, 6), longKm: km, originalKm: km, races: weekRaces, strength: [],
+      sessions: weekSessions(week, buildWeek, km, easy, weekRaces, running, days),
+      bigJump: week > 1 && weekRaces.length > 0 && km > recentBest * 1.45 && km - recentBest > 2,
+    }
+    const reduced = (!weekRaces.length && km < base) || easy < normal
+    if (reduced && light) w.adjustment = { reason: 'te-veel', text: overText(light, loads.at(-1)!, planned.at(-1)!) }
+    else if (reduced && behind) w.adjustment = { reason: 'te-weinig', text: behindText(loads, built) }
+    else if (reduced && logs.length && rebuild) w.adjustment = { reason: 'te-weinig', text: 'Je bouwt rustig op naar je gewone schema.' }
+    weeks.push(w)
+
+    const load = weekLoad(logs.filter((l) => weekOf(l.date) === week), pace, (id) => w.sessions.find((s) => s.id === id)?.km)
+    loads.push(load)
+    const past = week < current
+    built.push(past ? load.longKm : km)
+    if (!past || load.runs > 0) activeWeeks++
+    overBefore = week <= current ? overload(load, km, easy * 2) : null
+    // Al te veel gedaan in deze week: maak ook de rest van de week lichter.
+    if (overBefore && week === current) lightenRest(w, logs, now, overText(overBefore, load, km, true))
+
+    if (rebuild) {
+      const from = Math.max(rebuild.week, week - LOOKBACK + 1) - 1
+      const target = Math.max(...LONG_KM.slice(from, week)) * (past ? RULES.onTrack : 1)
+      if (Math.max(...built.slice(from, week)) >= target) rebuild = null
+    }
+  }
+
+  addRecovery(weeks, running)
+  for (const w of weeks) w.strength = strengthSessions(w, running, days)
+  return { weeks, races, outcomes }
+}
+
+const lighter = (min: number, share: number) => Math.min(min, Math.max(RULES.minMinutes, Math.floor((min * share) / 5) * 5))
+
+/** Hoogste lange loop die past bij je laatste weken, of null als je op schema ligt. */
+function limitFromLogs(built: number[], planned: number[], loads: WeekLoad[]): number | null {
+  const best = Math.max(...built.slice(-LOOKBACK))
+  let gap = 0
+  while (gap < loads.length && loads[loads.length - 1 - gap]!.runs === 0) gap++
+  if (gap >= 2) {
+    const before = Math.max(0, ...built.slice(0, built.length - gap).slice(-LOOKBACK))
+    return Math.max(RULES.minKm, halfDown(before * RULES.restart[Math.min(gap, 8)]!))
+  }
+  // Twee weken met hooguit één loop: nog even niet verder omhoog.
+  const thin = loads.length >= 2 && loads.slice(-2).every((l) => l.runs <= 1)
+  if (best >= Math.max(...planned.slice(-LOOKBACK)) * RULES.onTrack && !thin) return null
+  return Math.max(RULES.minKm, gap || thin ? halfDown(best) : nextStep(best))
+}
+
+function overText(why: Overload, load: WeekLoad, plannedKm: number, thisWeek = false): string {
+  const when = thisWeek ? 'Deze week' : 'Vorige week'
+  const what = why === 'afstand' ? `${when} liep je ${formatKm(load.longKm)} km, gepland was ${formatKm(plannedKm)} km.`
+    : why === 'minuten' ? `${when} liep je flink meer dan gepland.`
+    : `${when} voelden ${load.heavy} lopen zwaar.`
+  return `${what} Je pezen krijgen nu wat extra rust.`
+}
+
+function behindText(loads: WeekLoad[], built: number[]): string {
+  const best = Math.max(...built.slice(-LOOKBACK))
+  const start = loads.at(-1)!.runs === 0 && loads.at(-2)?.runs === 0 ? 'Je hebt een paar weken niet gelopen. Je begint rustig opnieuw.'
+    : best > 0 ? `Je langste loop van de laatste weken was ${formatKm(best)} km. Daar bouw je op verder.`
+    : 'Je begint rustig, op jouw moment.'
+  return `${start} Inhalen hoeft niet. Wel gelopen? Log het alsnog, dan past je schema zich aan.`
+}
+
+function lightenRest(w: PlanWeek, logs: TrainingLog[], now: ISODate, text: string) {
+  let changed = false
+  for (const s of w.sessions) {
+    if (s.date < now || s.kind === 'wedstrijd' || isDone(s, logs)) continue
+    const km = s.km && Math.max(RULES.minKm, halfDown(s.km * RULES.lighterLong))
+    const min = s.minutes && lighter(s.minutes, RULES.lighterEasy)
+    if (km !== s.km || min !== s.minutes) changed = true
+    s.km = km
+    s.minutes = min
+  }
+  if (changed) w.adjustment = { reason: 'te-veel', text }
+}
+
+function shorten(races: ActiveRace[], d: Decision) {
+  for (const r of races) {
+    if (!d.raceIds.includes(r.id) || r.date <= d.date || r.km <= d.noKm) continue
+    r.runKm = d.noKm
+    r.shortenedBy = d.id
+  }
+}
+
+function weekSessions(week: number, buildWeek: number, longKm: number, minutes: number, weekRaces: ActiveRace[], allRaces: ActiveRace[], days: TrainingDays): Session[] {
+  const start = weekStart(week)
+  const taken = new Set<number>()
+  // Geen training op de dag voor, van of na een wedstrijd.
+  const isFree = (day: number) => {
+    if (day < 0 || day > 6 || taken.has(day)) return false
+    const date = addDays(start, day)
+    return !allRaces.some((r) => Math.abs(daysBetween(r.date, date)) <= 1)
+  }
+  const place = (preferred: number): ISODate | null => {
+    for (let gap = 0; gap < 7; gap++) {
+      for (const day of [preferred - gap, preferred + gap]) {
+        if (isFree(day)) {
+          taken.add(day)
+          return addDays(start, day)
+        }
+      }
+    }
+    return null
+  }
+
+  const sessions: Session[] = weekRaces.map((race) => ({
+    id: `race-${race.id}`, week, date: race.date, kind: 'wedstrijd', title: race.name, km: race.runKm, race,
+    detail: race.goal ? 'Hoofddoel. Start rustig en eet en drink op tijd.' : 'Training met een startnummer. De tijd telt niet.',
+  }))
+  if (!weekRaces.length) {
+    const date = place(days.long)
+    if (date) {
+      sessions.push({
+        id: `w${week}-lang`, week, date, kind: 'lang', title: 'Lange loop', km: longKm,
+        detail: buildWeek <= RUN_WALK_UNTIL ? 'Rustig aan. Wissel rennen af met wandelen.' : 'Op praattempo. Een wandelpauze mag altijd.',
+      })
+    }
+  }
+  const easy = [...days.easy].sort((a, b) => a - b).map(place).filter((d): d is ISODate => d !== null).sort()
+  easy.forEach((date, i) => {
+    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(week, buildWeek, i) })
+  })
+  return sessions.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Kracht houdt de dagen rond een wedstrijd vrij en schuift dan naar een dag zonder loop. */
+function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays): Session[] {
+  const taken = new Set<ISODate>()
+  const nearRace = (d: ISODate) => races.some((r) => Math.abs(daysBetween(r.date, d)) <= 1)
+  const recovering = races.some((r) => r.goal && weekOf(r.date) === w.week - 1)
+  const all = Array.from({ length: 7 }, (_, i) => addDays(w.start, i))
+  for (const day of [...days.strength].sort((a, b) => a - b)) {
+    const wanted = all[day]!
+    const distance = (d: ISODate) => Math.abs(daysBetween(d, wanted))
+    const date = [wanted, ...all.filter((d) => !w.sessions.some((s) => s.date === d)).sort((a, b) => distance(a) - distance(b))]
+      .find((d) => !nearRace(d) && !taken.has(d))
+    if (date) taken.add(date)
+  }
+  return [...taken].sort().map((date, i) => ({
+    id: `w${w.week}-kracht-${i + 1}`, week: w.week, date, kind: 'kracht', title: 'Kracht met Mario',
+    detail: recovering ? 'Je herstelt van een hoofddoel. Vraag Mario om het licht te houden.'
+      : w.races.length ? 'Wedstrijdweek. Vraag Mario om je benen te sparen.'
+      : 'Vertel Mario wat je deze week loopt, dan stem je het samen af.',
+  }))
+}
+
+/** Alles van een week op volgorde van datum. */
+export const allSessions = (w: PlanWeek): Session[] => [...w.sessions, ...w.strength].sort((a, b) => a.date.localeCompare(b.date))
+
+function easyKind(week: number, buildWeek: number, slot: number): { kind: SessionKind; title: string; detail: string } {
+  if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: 'Rennen en wandelen', detail: 'Wissel 1 minuut rennen af met 1 minuut wandelen.' }
+  if (slot === 0 && week >= HILLS.from && week <= HILLS.to) {
+    return (week - HILLS.from) % 2 === 0
+      ? { kind: 'heuvels', title: 'Heuvels of trappen', detail: 'Rustig omhoog, wandelend naar beneden. Goed voor Polen.' }
+      : { kind: 'rugzak', title: 'Wandelen met rugzak', detail: 'Stevig wandelen met een lichte rugzak. Goed voor Polen.' }
+  }
+  return { kind: 'rustig', title: 'Rustige loop', detail: 'Op praattempo: je kunt een heel gesprek voeren.' }
+}
+
+function addRecovery(weeks: PlanWeek[], races: ActiveRace[]) {
+  const all = weeks.flatMap((w) => w.sessions)
+  const recover = (s: Session) => {
+    if (s.kind === 'wedstrijd') return
+    Object.assign(s, { kind: 'herstel', title: 'Herstelwandeling', detail: 'Alleen wandelen. Je lijf is nog aan het herstellen.', minutes: RECOVERY_MINUTES, km: undefined })
+  }
+  for (const race of races.filter((r) => r.goal)) {
+    const first = all.find((s) => s.date > race.date)
+    if (first) recover(first)
+    if (race.id === FULL_RECOVERY_RACE) {
+      weeks[weekOf(race.date)]?.sessions.filter((s) => s.kind !== 'lang').forEach(recover)
+    }
+  }
+}
+
+/** Hoort deze training bij dit onderdeel van het schema? */
+export function isDone(s: Session, logs: TrainingLog[]): boolean {
+  return logs.some((l) => {
+    // Je lange loop op een andere dag in dezelfde week telt ook.
+    if (s.kind === 'lang' && !l.sessionId && isRun(l) && weekOf(l.date) === s.week && (l.km ?? 0) >= s.km! * RULES.onTrack) return true
+    if (l.sessionId) return l.sessionId === s.id
+    if (l.date !== s.date) return false
+    if (s.kind === 'kracht') return l.sport === 'kracht'
+    if (s.kind === 'herstel') return l.sport === 'wandelen'
+    if (s.kind === 'rugzak') return l.sport === 'ruck'
+    return l.sport === 'hardlopen' || l.sport === 'trail'
+  })
+}
+
+/** Eerstvolgende training. Wat voorbij is, telt niet meer mee en wordt nooit ingehaald. */
+export const nextSession = (plan: Plan, logs: TrainingLog[], now: ISODate): Session | null =>
+  plan.weeks.flatMap(allSessions).find((s) => s.date >= now && !isDone(s, logs)) ?? null
+
+/** Een log hoort alleen bij een schematraining als hij in dezelfde week valt. */
+export const linkSession = (s: Session | undefined, logDate: ISODate): string | undefined =>
+  s && weekOf(s.date) === weekOf(logDate) ? s.id : undefined
+
+export const nextRace = (races: ActiveRace[], now: ISODate): ActiveRace | null =>
+  races.find((r) => r.status !== 'niet' && r.date >= now) ?? null
+
+/** Keuzemoment dat nu een antwoord nodig heeft: vanaf de datum tot de laatste loop waar het over gaat. */
+export function openDecision(settings: PlanInput, races: ActiveRace[], now: ISODate): Decision | null {
+  return DECISIONS.find((d) => {
+    const until = races.filter((r) => d.raceIds.includes(r.id)).map((r) => r.date).sort().at(-1)!
+    return !settings.answers[d.id] && now >= d.date && now <= until
+  }) ?? null
+}
+
+export const totalFee = (races: ActiveRace[]) => races.filter((r) => r.status !== 'niet').reduce((sum, r) => sum + r.price, 0)
+export const paidFee = (races: ActiveRace[]) => races.filter((r) => r.status === 'ingeschreven').reduce((sum, r) => sum + r.price, 0)
+
+export const daysAreValid = (d: TrainingDays) => new Set([...d.easy, d.long]).size === 3 && d.strength[0] !== d.strength[1]
+/** Drie dagen met steeds minstens één rustdag ertussen, ook van zondag op maandag. */
+export const daysAreSpread = (d: TrainingDays) => {
+  const all = [...d.easy, d.long]
+  return !all.some((x) => all.includes((x + 1) % 7))
+}
+export const defaultDays: TrainingDays = { easy: [1, 3], long: 6, strength: [0, 4] }
+export const sessionsOn = (plan: Plan, d: ISODate): Session[] => {
+  const w = plan.weeks[weekOf(d) - 1]
+  return w ? allSessions(w).filter((s) => s.date === d) : []
+}

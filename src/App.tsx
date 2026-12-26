@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+import { Icon, type IconName } from './components/Icon'
+import { SafetySheet, WelcomeSheet } from './components/SafetySheet'
+import { SettingsSheet } from './components/SettingsSheet'
+import { Logboek } from './screens/Logboek'
+import { Plan } from './screens/Plan'
+import { Vandaag } from './screens/Vandaag'
+import { Wedstrijden } from './screens/Wedstrijden'
+import { useStore } from './store'
+
+const TABS: { id: string; label: string; icon: IconName; screen: () => React.JSX.Element }[] = [
+  { id: 'vandaag', label: 'Vandaag', icon: 'sun', screen: Vandaag },
+  { id: 'plan', label: 'Plan', icon: 'mountain', screen: Plan },
+  { id: 'wedstrijden', label: 'Wedstrijden', icon: 'flag', screen: Wedstrijden },
+  { id: 'logboek', label: 'Logboek', icon: 'grid', screen: Logboek },
+]
+const current = () => TABS.find((t) => t.id === location.hash.slice(1)) ?? TABS[0]!
+
+export function App() {
+  const { settings } = useStore()
+  const [tab, setTab] = useState(current)
+  const [sheet, setSheet] = useState<'safety' | 'settings' | null>(null)
+
+  useEffect(() => {
+    const onHash = () => {
+      setTab(current())
+      scrollTo(0, 0)
+    }
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
+
+  const Screen = tab.screen
+  return (
+    <>
+      <header className="top">
+        <h1>{tab.label}</h1>
+        <button className="quiet" onClick={() => setSheet('safety')}><Icon name="alert" /> Klachten?</button>
+        <button className="icon-button" aria-label="Instellingen" onClick={() => setSheet('settings')}><Icon name="gear" /></button>
+      </header>
+      <main><Screen /></main>
+      <nav className="tabs" aria-label="Hoofdmenu">
+        {TABS.map((t) => (
+          <a key={t.id} href={`#${t.id}`} aria-current={t.id === tab.id ? 'page' : undefined}>
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+          </a>
+        ))}
+      </nav>
+      {sheet === 'safety' && <SafetySheet onClose={() => setSheet(null)} />}
+      {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} />}
+      {!settings.welcomed && <WelcomeSheet />}
+    </>
+  )
+}

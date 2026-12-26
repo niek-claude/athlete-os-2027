@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.zip
+*.tsbuildinfo
+
+# Sleutels
+.env
+.env.*
+!.env.example
+
+# Persoonlijke gegevens: exports van de app horen nooit in git
+athlete-os-export*.json
+exports/
+*.gpx
+*.fit
+*.tcx

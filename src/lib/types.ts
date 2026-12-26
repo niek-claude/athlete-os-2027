@@ -1,0 +1,141 @@
+export type ISODate = string // JJJJ-MM-DD, altijd een kalenderdatum in Amsterdam
+
+export type RaceStatus = 'open' | 'ingeschreven' | 'niet'
+
+export interface Race {
+  id: string
+  name: string
+  date: ISODate
+  km: number
+  price: number
+  kind: 'weg' | 'trail'
+  goal?: boolean
+  flag?: string
+  note?: string
+  dateNote?: string
+  priceNote?: string
+}
+
+export interface RaceEdit {
+  date?: ISODate
+  km?: number
+  price?: number
+  status?: RaceStatus
+}
+
+/** Wedstrijd met jouw wijzigingen en keuzes erin verwerkt. */
+export interface ActiveRace extends Race {
+  status: RaceStatus
+  /** Afstand die je gaat lopen, na de keuzemomenten. */
+  runKm: number
+  shortenedBy?: DecisionId
+}
+
+export type DecisionId = 'feb' | 'apr' | 'aug'
+export type Answer = 'ja' | 'nee'
+export type Answers = Partial<Record<DecisionId, Answer>>
+
+export interface Decision {
+  id: DecisionId
+  date: ISODate
+  question: string
+  askKm: number
+  yes: string
+  no: string
+  raceIds: string[]
+  noKm: number
+  restartKm: number
+}
+
+/** 0 = maandag ... 6 = zondag */
+export interface TrainingDays {
+  easy: [number, number]
+  long: number
+  /** Krachttraining met Mario. Mag op een loopdag vallen. */
+  strength: [number, number]
+}
+
+export type SessionKind = 'rustig' | 'rennen-wandelen' | 'heuvels' | 'rugzak' | 'herstel' | 'lang' | 'wedstrijd' | 'kracht'
+
+export interface Session {
+  id: string
+  week: number
+  date: ISODate
+  kind: SessionKind
+  title: string
+  detail: string
+  minutes?: number
+  km?: number
+  race?: ActiveRace
+}
+
+/** Waarom een week afwijkt van het oorspronkelijke schema. */
+export interface Adjustment {
+  reason: 'te-veel' | 'te-weinig'
+  text: string
+}
+
+export interface PlanWeek {
+  week: number
+  start: ISODate
+  end: ISODate
+  longKm: number
+  /** Lange loop zonder aanpassing aan je logs. */
+  originalKm: number
+  adjustment?: Adjustment
+  /** De wedstrijd is veel langer dan je langste loop van de weken ervoor. */
+  bigJump?: boolean
+  races: ActiveRace[]
+  /** De drie looptrainingen. */
+  sessions: Session[]
+  strength: Session[]
+}
+
+export type Sport = 'hardlopen' | 'trail' | 'ruck' | 'krav-maga' | 'wandelen' | 'fietsen' | 'kracht'
+export type Feeling = 'goed' | 'oke' | 'zwaar'
+
+export interface TrainingLog {
+  id: string
+  date: ISODate
+  sport: Sport
+  minutes: number
+  km?: number
+  feeling: Feeling
+  note?: string
+  sessionId?: string
+}
+
+export interface DayCheck {
+  date: ISODate
+  sleep?: 'goed' | 'slecht'
+  legs?: 'fris' | 'zwaar'
+  pain?: 'nee' | 'ja'
+  sick?: 'nee' | 'ziek' | 'koorts'
+}
+
+/** Dagelijkse gewoontes, los van de trainingen. */
+export interface DayLog {
+  date: ISODate
+  steps?: number
+  commute?: boolean
+  food?: string
+}
+
+export type Theme = 'systeem' | 'licht' | 'donker'
+
+export interface Settings {
+  days: TrainingDays
+  raceEdits: Record<string, RaceEdit>
+  answers: Answers
+  theme: Theme
+  welcomed: boolean
+  /** Telt krachttraining mee voor de 150? */
+  strengthCounts: boolean
+}
+
+export interface AppData {
+  logs: TrainingLog[]
+  checks: DayCheck[]
+  days: DayLog[]
+  settings: Settings
+}

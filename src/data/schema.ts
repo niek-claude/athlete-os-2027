@@ -1,0 +1,44 @@
+import type { Decision } from '../lib/types'
+
+/** Maandag van week 1. */
+export const PLAN_START = '2027-01-04'
+export const WEEKS = 52
+
+/** Lange loop per week in km. In een wedstrijdweek is de wedstrijd de lange loop. */
+export const LONG_KM: number[] = [
+  3, 4, 5, 5, 6, 5, 7, 8, 9, 10, 10, 8, 10, // week 1-13
+  12, 14, 16, 18, 10, 21.1, 8, 12, 14, 13, 16, 18, 12, // week 14-26
+  17, 18, 20, 14, 20.7, 12, 22, 25, 28, 30, 16.1, 18, 12, // week 27-39
+  42.2, 4, 5, 6, 8, 8, 10, 5, 12, 15, 8, 8, 8, // week 40-52
+]
+
+/** Duur van de twee rustige trainingen: [t/m week, minuten]. */
+export const EASY_MINUTES: [number, number][] = [
+  [2, 20], [4, 25], [13, 30], [19, 35], [32, 40], [36, 50], [39, 35], [40, 20], [52, 30],
+]
+
+/** T/m deze week wissel je 1 minuut rennen af met 1 minuut wandelen. */
+export const RUN_WALK_UNTIL = 4
+
+/** In deze weken is één van de twee trainingen heuvels, om de week een rugzakwandeling. */
+export const HILLS = { from: 22, to: 30 }
+
+/** Na deze wedstrijd zijn beide trainingen in de week erna 30 minuten wandelen. */
+export const FULL_RECOVERY_RACE = 'eindhoven'
+export const RECOVERY_MINUTES = 30
+
+/**
+ * Keuzemomenten. Bij "nee" worden de genoemde lopen korter en bouwt het schema
+ * vanaf `restartKm` geleidelijk op tot het weer op het gewone schema zit.
+ */
+export const DECISIONS: Decision[] = [
+  { id: 'feb', date: '2027-02-28', question: '8 km zonder pijn?', askKm: 8, yes: '10 km in maart en april', no: '5 km in maart en april', raceIds: ['amstelveen', 'amersfoort'], noKm: 5, restartKm: 5 },
+  { id: 'apr', date: '2027-04-25', question: '16 km rustig?', askKm: 16, yes: 'Halve in mei', no: '10 km in mei', raceIds: ['bijlmer'], noKm: 10, restartKm: 8 },
+  { id: 'aug', date: '2027-08-29', question: '25 km zonder klachten?', askKm: 25, yes: 'Hele in Eindhoven', no: 'Halve in Eindhoven', raceIds: ['eindhoven'], noKm: 21.1, restartKm: 14 },
+]
+
+/** Dagelijks stappendoel. */
+export const STEP_GOAL = 7500
+
+/** Jaardoel: aantal trainingen van minimaal zoveel minuten in dit jaar. */
+export const GOAL = { year: 2027, count: 150, minMinutes: 20 }

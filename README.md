@@ -1,0 +1,56 @@
+# Athlete OS 2027
+
+Webapp voor een jaar hardlopen: elke maand één loop, een bergtrail in augustus en Eindhoven in oktober. Werkt offline en bewaart alles op je eigen toestel.
+
+## Op je telefoon zetten
+
+De app heeft een https-adres nodig. Alleen dan kun je hem installeren en offline gebruiken.
+
+1. Elke push naar `main` test de app en zet hem online via GitHub Pages (`.github/workflows/pages.yml`). Zet dit één keer aan bij *Settings → Pages → Source: GitHub Actions*.
+2. Liever een andere host? Draai `npm install` en `npm run build` en zet de map `dist` online.
+3. Open het adres op je telefoon:
+   - **iPhone (Safari):** deelknop, dan *Zet op beginscherm*.
+   - **Android (Chrome):** menu, dan *App installeren*.
+4. Open de app voortaan via het icoon.
+
+**Houd steeds hetzelfde adres.** Je gegevens horen bij dat adres. Een nieuwe versie zet je dus op dezelfde site. Verhuis je toch, exporteer dan eerst en importeer op het nieuwe adres. Op iPhone hebben Safari en het icoon elk hun eigen opslag: log dus alleen via het icoon.
+
+Wie het adres kent, ziet een lege app met het schema. Je trainingen en dagchecks staan er niet bij.
+
+## Back-up
+
+Instellingen (rechtsboven) → *Exporteren*. Je krijgt een JSON-bestand met je trainings- en gezondheidsgegevens. Bewaar het privé. *Importeren* vervangt alles op het toestel. Doe dit af en toe: wis je de browsergegevens, dan is de app leeg.
+
+Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
+
+## Aanpassen
+
+| Wat | Waar |
+|---|---|
+| Wedstrijden | `src/data/wedstrijden.ts` |
+| Schema, minuten, keuzemomenten, doelen | `src/data/schema.ts` |
+| Voedingstips | `src/data/voeding.ts` |
+| Rekenregels voor het schema | `src/lib/plan.ts` |
+| Regels voor te veel en te weinig | `src/lib/belasting.ts` |
+| Regels voor het advies | `src/lib/advies.ts` |
+
+## Ontwikkelen
+
+```
+npm run dev      # lokaal draaien
+npm test         # tests
+npm run build    # typecontrole en productieversie
+```
+
+## Zo rekent het schema
+
+- Zeg je "nee" bij een keuzemoment, dan begint de lange loop lager en groeit hij per week hooguit 15%, met een maximum van 2 km. Hij komt nooit boven het gewone schema. De afstand van een wedstrijd ligt vast en kan dus een iets grotere stap zijn.
+- Het schema volgt je logs:
+  - **Te veel** is een lange loop die minstens 20% en 2 km langer is dan gepland, veel extra loopminuten, of twee zware lopen in een week. De rest van de week en de week erna worden dan lichter.
+  - **Te weinig** is minder dan 90% van de geplande lange loop in de laatste vier weken, of twee weken met hooguit één loop. Je bouwt dan verder vanaf wat je echt liep. Na weken zonder loop begin je lager.
+  - Gemiste trainingen komen nooit terug en meer lopen verhoogt het schema nooit. Wedstrijdafstanden blijven staan; bij een grote sprong waarschuwt de app.
+  - Alleen lopen en rugzak tellen voor deze regels. Kracht, fietsen, wandelen en krav maga niet.
+- Een vraag zonder antwoord rekent voorlopig met "ja", behalve als je schema die afstand bij lange na niet haalt.
+- In week 22-30 wisselt de eerste training van de week tussen heuvels en een wandeling met rugzak. De andere blijft rustig.
+- De dag voor en na een wedstrijd blijft vrij, ook van kracht.
+- Woon-werkfietsen en stappen staan los van de 150 trainingen. Kracht telt alleen mee als je dat bij Instellingen aanzet.
