@@ -18,8 +18,8 @@ export const DEFAULT_SUPPLEMENTS: Supplement[] = [
 export const TRACKS: { id: TrackId; label: string }[] = [
   { id: 'water', label: 'Water' },
   { id: 'steps', label: 'Stappen' },
-  { id: 'kcal', label: 'Calorieën' },
-  { id: 'protein', label: 'Eiwit per maaltijd' },
+  { id: 'kcal', label: 'Voeding: kcal' },
+  { id: 'protein', label: 'Voeding: eiwit' },
   { id: 'supplements', label: 'Supplementen' },
   { id: 'weight', label: 'Gewicht' },
   { id: 'bike', label: 'Fietsen naar werk' },

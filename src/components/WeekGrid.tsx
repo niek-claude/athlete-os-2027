@@ -23,13 +23,13 @@ export function WeekGrid() {
         <tr><td />{DAY_NAMES.map((d, i) => <th key={d} scope="col" aria-label={d} className={week[i]!.date === now ? 'now' : undefined}>{d.slice(0, 2)}</th>)}</tr>
       </thead>
       <tbody>
+        {settings.track.kcal && <tr><th scope="row">Kcal</th>{week.map((d) => <td key={d.date} className="kcal">{d.kcal ?? ''}</td>)}</tr>}
         {ROWS.filter((r) => settings.track[r.track]).map((r) => (
           <tr key={r.key}>
             <th scope="row">{r.label}</th>
             {week.map((d) => <td key={d.date}>{d[r.key] ? <b><Icon name="check" /><span className="sr">gelukt</span></b> : d[r.key] === null ? null : <i />}</td>)}
           </tr>
         ))}
-        {settings.track.kcal && <tr><th scope="row">Kcal</th>{week.map((d) => <td key={d.date} className="kcal">{d.kcal ?? ''}</td>)}</tr>}
       </tbody>
     </table>
   )

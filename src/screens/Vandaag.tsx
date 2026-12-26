@@ -130,7 +130,7 @@ function FoodCard() {
   const earlier = days.filter((d) => d.food && d.date < now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
   return (
     <section className="card">
-      <h2>Voeding</h2>
+      <h2>Voedingstips</h2>
       <h3>{tips.title}</h3>
       <ul>{tips.tips.map((t) => <li key={t}>{t}</li>)}</ul>
       <label className="field">

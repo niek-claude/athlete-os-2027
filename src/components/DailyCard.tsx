@@ -86,19 +86,19 @@ function DayFields({ date }: { date: ISODate }) {
         <legend>Supplementen</legend>
         {settings.supplements.map((x) => <Check key={x.id} label={x.label} checked={day?.supplements?.includes(x.id) ?? false} onChange={(v) => setSupplement(x.id, v)} />)}
       </fieldset>}
-      {track.kcal && <div>
-        <h3>Eten</h3>
-        <button className="meter" onClick={() => setEating(true)}>
+      {(track.kcal || track.protein) && <div>
+        <h3>Voeding</h3>
+        {track.kcal && <button className="meter" onClick={() => setEating(true)}>
           <span><strong>{nl(kcal ?? 0)}</strong> van {nl(settings.kcalGoal)} kcal</span>
           <Icon name="plus" />
           <progress max={settings.kcalGoal} value={Math.min(kcal ?? 0, settings.kcalGoal)} aria-hidden="true" />
-        </button>
+        </button>}
+        {track.protein && <fieldset className="checks-row sub">
+          <legend>Eiwit gegeten bij</legend>
+          {PROTEIN_MEALS.map((m) => <Check key={m.id} label={m.label} checked={day?.protein?.includes(m.id) ?? false} onChange={(v) => setProtein(m.id, v)} />)}
+        </fieldset>}
         {long && <p className="note">Lange loop op deze dag. Eet gerust meer dan {nl(settings.kcalGoal)} kcal, je lijf heeft het nodig.</p>}
       </div>}
-      {track.protein && <fieldset className="checks-row">
-        <legend>Eiwit bij</legend>
-        {PROTEIN_MEALS.map((m) => <Check key={m.id} label={m.label} checked={day?.protein?.includes(m.id) ?? false} onChange={(v) => setProtein(m.id, v)} />)}
-      </fieldset>}
       {track.bike && bikeDay && <fieldset className="checks-row">
         <legend>Fietsen naar werk</legend>
         <Check label="Heen" checked={day?.bikeTo ?? false} onChange={(bikeTo) => saveDay({ bikeTo }, date)} />
