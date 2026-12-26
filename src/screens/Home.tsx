@@ -7,7 +7,7 @@ import { ScoreCard } from '../components/ScoreCard'
 import { TrendCards } from '../components/TrendCards'
 import { WaterBar } from '../components/WaterBar'
 import { foodTips } from '../data/voeding'
-import { DISCLAIMER, advise } from '../lib/advies'
+import { advise, disclaimer } from '../lib/advies'
 import { addDays } from '../lib/dates'
 import { formatKm } from '../lib/format'
 import { isDone, openDecision, sessionsOn } from '../lib/plan'
@@ -15,6 +15,7 @@ import { tipForNow } from '../lib/tipvannu'
 import { findTrends } from '../lib/trends'
 import { openQuestions } from '../lib/vragen'
 import { useStore } from '../store'
+import { t } from '../lib/taal'
 
 export function Home() {
   const { now, hour, plan, logs, checks, days, settings } = useStore()
@@ -34,18 +35,18 @@ export function Home() {
       <InstallHint />
       <QuestionCard questions={questions} session={open} onLog={() => setLogging(true)} />
       <a className="card today" href="#vandaag">
-        <span className="muted">Training vandaag</span>
-        <strong>{open ? `${open.title}${amount}` : today.length ? 'Gedaan' : 'Rust'}</strong>
+        <span className="muted">{t('Training vandaag', "Today's session")}</span>
+        <strong>{open ? `${open.title}${amount}` : today.length ? t('Gedaan', 'Done') : t('Rust', 'Rest')}</strong>
       </a>
       {advice && (
         <section className={`advice ${advice.level}`}>
           <h2>{advice.title}</h2>
           <p>{advice.text}</p>
           {advice.extra && <p><strong>{advice.extra}</strong></p>}
-          <small>{DISCLAIMER}</small>
+          <small>{disclaimer()}</small>
         </section>
       )}
-      {settings.tips && tip && <p className="tip"><strong>Tip voor nu.</strong> {tip}</p>}
+      {settings.tips && tip && <p className="tip"><strong>{t('Tip voor nu.', 'Tip for now.')}</strong> {tip}</p>}
       <TrendCards single />
       {decision && <DecisionCard decision={decision} />}
       <ScoreCard />

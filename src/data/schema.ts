@@ -1,4 +1,5 @@
 import type { Decision } from '../lib/types'
+import { t } from '../lib/taal'
 
 /** Maandag van week 1. */
 export const PLAN_START = '2027-01-04'
@@ -34,9 +35,9 @@ export const RECOVERY_MINUTES = 30
  * vanaf `restartKm` geleidelijk op tot het weer op het gewone schema zit.
  */
 export const DECISIONS: Decision[] = [
-  { id: 'feb', date: '2027-02-28', question: '8 km zonder pijn?', askKm: 8, yes: '10 km in maart en april', no: '5 km in maart en april', raceIds: ['amstelveen', 'amersfoort'], noKm: 5, restartKm: 5 },
-  { id: 'apr', date: '2027-04-25', question: '16 km rustig?', askKm: 16, yes: 'Halve in mei', no: '10 km in mei', raceIds: ['bijlmer'], noKm: 10, restartKm: 8 },
-  { id: 'aug', date: '2027-08-29', question: '25 km zonder klachten?', askKm: 25, yes: 'Hele in Eindhoven', no: 'Halve in Eindhoven', raceIds: ['eindhoven'], noKm: 21.1, restartKm: 14 },
+  { id: 'feb', date: '2027-02-28', get question() { return t('8 km zonder pijn?', '8 km without pain?') }, askKm: 8, get yes() { return t('10 km in maart en april', '10 km in March and April') }, get no() { return t('5 km in maart en april', '5 km in March and April') }, raceIds: ['amstelveen', 'amersfoort'], noKm: 5, restartKm: 5 },
+  { id: 'apr', date: '2027-04-25', get question() { return t('16 km rustig?', '16 km at an easy pace?') }, askKm: 16, get yes() { return t('Halve in mei', 'Half marathon in May') }, get no() { return t('10 km in mei', '10 km in May') }, raceIds: ['bijlmer'], noKm: 10, restartKm: 8 },
+  { id: 'aug', date: '2027-08-29', get question() { return t('25 km zonder klachten?', '25 km without complaints?') }, askKm: 25, get yes() { return t('Hele in Eindhoven', 'Full marathon in Eindhoven') }, get no() { return t('Halve in Eindhoven', 'Half marathon in Eindhoven') }, raceIds: ['eindhoven'], noKm: 21.1, restartKm: 14 },
 ]
 
 /** Dagelijks stappendoel. */
@@ -45,10 +46,10 @@ export const STEP_DEFAULT = 7500
 /** Water in ml: één tik, en andere hoeveelheden. */
 export const GLASS_DEFAULT = 250
 export const WATER_SIZES = [
-  { label: 'Kopje', ml: 150 },
-  { label: 'Glas', ml: 250 },
-  { label: 'Flesje', ml: 500 },
-  { label: 'Bidon', ml: 750 },
+  { get label() { return t('Kopje', 'Cup') }, ml: 150 },
+  { get label() { return t('Glas', 'Glass') }, ml: 250 },
+  { get label() { return t('Flesje', 'Small bottle') }, ml: 500 },
+  { get label() { return t('Bidon', 'Sports bottle') }, ml: 750 },
 ]
 export const WATER_DEFAULT = 2500
 

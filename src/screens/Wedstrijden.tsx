@@ -3,10 +3,11 @@ import { Icon } from '../components/Icon'
 import { RaceSheet, STATUSES } from '../components/RaceSheet'
 import { DECISIONS } from '../data/schema'
 import { capitalize, formatEuro, formatKm } from '../lib/format'
-import { DAY_NAMES, dayOfMonth, formatDate, formatShort, relativeDay, weekday } from '../lib/dates'
+import { dayNames, dayOfMonth, formatDate, formatShort, relativeDay, weekday } from '../lib/dates'
 import { nextRace, paidFee, totalFee } from '../lib/plan'
 import type { ActiveRace } from '../lib/types'
 import { useStore } from '../store'
+import { t } from '../lib/taal'
 
 export function Wedstrijden() {
   const { plan, now } = useStore()
@@ -16,8 +17,8 @@ export function Wedstrijden() {
   return (
     <>
       <dl className="totals">
-        <div><dt>Totaal startgeld</dt><dd>{formatEuro(totalFee(plan.races))}</dd></div>
-        <div><dt>Al ingeschreven</dt><dd>{formatEuro(paidFee(plan.races))}</dd></div>
+        <div><dt>{t('Totaal startgeld', 'Total entry fees')}</dt><dd>{formatEuro(totalFee(plan.races))}</dd></div>
+        <div><dt>{t('Al ingeschreven', 'Already registered')}</dt><dd>{formatEuro(paidFee(plan.races))}</dd></div>
       </dl>
       <ol className="races">
         {plan.races.map((r) => (
@@ -26,18 +27,18 @@ export function Wedstrijden() {
             <div>
               <h2>{r.name}</h2>
               <p>
-                {r.goal && <b className="tag">Hoofddoel</b>}
+                {r.goal && <b className="tag">{t('Hoofddoel', 'Main goal')}</b>}
                 {formatKm(r.runKm)} km, {formatEuro(r.price)}{r.priceNote && ` (${r.priceNote})`}
               </p>
-              <p className="muted">{capitalize([DAY_NAMES[weekday(r.date)], r.dateNote?.replace('zaterdag ', ''), r.note].filter(Boolean).join(', '))}</p>
-              {r.shortenedBy && <p className="muted">Korter door je keuzemoment van {formatDate(DECISIONS.find((d) => d.id === r.shortenedBy)!.date)}.</p>}
-              {r.date >= now && jumps.has(r.id) && <p className="note">Dit is een grote sprong vanaf je langste loop. Kies een kortere afstand of sla hem over.</p>}
+              <p className="muted">{capitalize([dayNames()[weekday(r.date)], r.dateNote?.replace(/zaterdag |Saturday /, ''), r.note].filter(Boolean).join(', '))}</p>
+              {r.shortenedBy && <p className="muted">{t(`Korter door je keuzemoment van ${formatDate(DECISIONS.find((d) => d.id === r.shortenedBy)!.date)}.`, `Shorter because of your decision on ${formatDate(DECISIONS.find((d) => d.id === r.shortenedBy)!.date)}.`)}</p>}
+              {r.date >= now && jumps.has(r.id) && <p className="note">{t('Dit is een grote sprong vanaf je langste loop. Kies een kortere afstand of sla hem over.', 'This is a big jump from your longest run. Choose a shorter distance or skip it.')}</p>}
               <p className="race-status">
                 {r.status !== 'niet' && <strong className={r === next ? 'next' : ''}>{capitalize(relativeDay(r.date, now))}</strong>}
                 {(r.date >= now || r.status !== 'open') && <span className={`status ${r.status}`}>{r.status === 'ingeschreven' && <Icon name="check" />}{STATUSES.find((s) => s.id === r.status)!.label}</span>}
               </p>
             </div>
-            <button className="icon-button" aria-label={`${r.name} aanpassen`} onClick={() => setEditing(r)}><Icon name="edit" /></button>
+            <button className="icon-button" aria-label={t(`${r.name} aanpassen`, `Edit ${r.name}`)} onClick={() => setEditing(r)}><Icon name="edit" /></button>
           </li>
         ))}
       </ol>

@@ -7,12 +7,13 @@ import { Panorama } from '../components/Panorama'
 import { WaterBar } from '../components/WaterBar'
 import { PLAN_START } from '../data/schema'
 import { foodTips } from '../data/voeding'
-import { DISCLAIMER, advise } from '../lib/advies'
+import { advise, disclaimer } from '../lib/advies'
 import { addDays, daysBetween, formatDate, formatDay } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
 import { nextRace, nextSession, sessionsOn, weekOf } from '../lib/plan'
 import type { DayCheck, Session } from '../lib/types'
 import { useStore } from '../store'
+import { t } from '../lib/taal'
 
 export function Vandaag() {
   const { now, plan, logs, checks, settings } = useStore()
@@ -24,7 +25,7 @@ export function Vandaag() {
   const advice = advise(check, checks, planned.length > 0, planned.some((s) => s.kind === 'kracht'))
   const week = plan.weeks[weekOf(now) - 1]
   const adjustment = week?.adjustment
-  const weekLabel = now < PLAN_START ? `Aanloop naar week 1 op ${formatDate(PLAN_START)}` : week ? `Week ${week.week} van 52` : ''
+  const weekLabel = now < PLAN_START ? t(`Aanloop naar week 1 op ${formatDate(PLAN_START)}`, `Run-up to week 1 on ${formatDate(PLAN_START)}`) : week ? t(`Week ${week.week} van 52`, `Week ${week.week} of 52`) : ''
   const pause = next?.date === now && advice && advice.level !== 'gaan' ? advice : null
 
   return (
@@ -33,32 +34,32 @@ export function Vandaag() {
         <Panorama />
         {next?.date === now ? (
           <article className="bib">
-            <p className="bib-when">Vandaag, {formatDay(now)}</p>
-            <p className="bib-number">{next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : 'Kracht'}</p>
+            <p className="bib-when">{t(`Vandaag, ${formatDay(now)}`, `Today, ${formatDay(now)}`)}</p>
+            <p className="bib-number">{next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : t('Kracht', 'Strength')}</p>
             <h2>{next.title}</h2>
             <p>{next.detail}</p>
             {pause && <p className="bib-advice"><strong>{pause.title}.</strong> {pause.text}</p>}
-            <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> Log deze training</button>
+            <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> {t('Log deze training', 'Log this session')}</button>
             <p className="bib-foot">{weekLabel}</p>
           </article>
         ) : (
           <article className="bib">
-            <p className="bib-when">Vandaag, {formatDay(now)}</p>
-            <p className="bib-number">{planned.length ? 'Klaar' : 'Rust'}</p>
-            <p>{planned.length ? 'Je training van vandaag zit erop.' : 'Vandaag staat er geen training.'}</p>
-            {next && <p><strong>{capitalize(next.date === addDays(now, 1) ? 'morgen' : formatDay(next.date))}: {next.title}</strong>{next.km ? `, ${formatKm(next.km)} km` : next.minutes ? `, ${next.minutes} min` : ''}</p>}
-            {!next && <p>Alle weken van 2027 zijn voorbij. Goed gedaan.</p>}
+            <p className="bib-when">{t(`Vandaag, ${formatDay(now)}`, `Today, ${formatDay(now)}`)}</p>
+            <p className="bib-number">{planned.length ? t('Klaar', 'Done') : t('Rust', 'Rest')}</p>
+            <p>{planned.length ? t('Je training van vandaag zit erop.', "Today's session is done.") : t('Vandaag staat er geen training.', 'No session planned today.')}</p>
+            {next && <p><strong>{capitalize(next.date === addDays(now, 1) ? t('morgen', 'tomorrow') : formatDay(next.date))}: {next.title}</strong>{next.km ? `, ${formatKm(next.km)} km` : next.minutes ? `, ${next.minutes} min` : ''}</p>}
+            {!next && <p>{t('Alle weken van 2027 zijn voorbij. Goed gedaan.', 'All weeks of 2027 are done. Well done.')}</p>}
             <p className="bib-foot">{weekLabel}</p>
           </article>
         )}
       </section>
-      <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> Andere training loggen</button>
+      <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> {t('Andere training loggen', 'Log another session')}</button>
 
       {adjustment && (
         <section className="card adjusted">
-          <h2>{adjustment.reason === 'te-veel' ? 'Even wat lichter' : 'Je schema past zich aan'}</h2>
+          <h2>{adjustment.reason === 'te-veel' ? t('Even wat lichter', 'A bit lighter for now') : t('Je schema past zich aan', 'Your plan is adjusting')}</h2>
           <p>{adjustment.text}</p>
-          {week!.longKm < week!.originalKm && <p><strong>Lange loop deze week: {formatKm(week!.longKm)} km</strong> in plaats van {formatKm(week!.originalKm)} km.</p>}
+          {week!.longKm < week!.originalKm && <p><strong>{t('Lange loop deze week', 'Long run this week')}: {formatKm(week!.longKm)} km</strong> {t('in plaats van', 'instead of')} {formatKm(week!.originalKm)} km.</p>}
         </section>
       )}
       <CheckCard key={`check-${now}`} check={check} />
@@ -66,7 +67,7 @@ export function Vandaag() {
       {race && (
         <a className="card countdown" href="#wedstrijden">
           <strong>{daysBetween(now, race.date)}</strong>
-          <span>{daysBetween(now, race.date) === 1 ? 'dag' : 'dagen'} tot <b>{race.name}</b><br /><small className="muted">{formatDay(race.date)}, {formatKm(race.runKm)} km</small></span>
+          <span>{daysBetween(now, race.date) === 1 ? t('dag', 'day') : t('dagen', 'days')} {t('tot', 'until')} <b>{race.name}</b><br /><small className="muted">{formatDay(race.date)}, {formatKm(race.runKm)} km</small></span>
         </a>
       )}
       <FoodCard key={`food-${now}`} />
@@ -87,14 +88,14 @@ function CheckCard({ check }: { check?: DayCheck }) {
   return (
     <section className="card">
       <div className="card-head">
-        <h2>{editing ? 'Hoe gaat het vandaag?' : 'Je dagcheck'}</h2>
-        {complete && <button className="quiet" onClick={() => setEditing(!editing)}>{editing ? 'Klaar' : 'Wijzig'}</button>}
+        <h2>{editing ? t('Hoe gaat het vandaag?', 'How are you today?') : t('Je dagcheck', 'Your daily check')}</h2>
+        {complete && <button className="quiet" onClick={() => setEditing(!editing)}>{editing ? t('Klaar', 'Done') : t('Wijzig', 'Edit')}</button>}
       </div>
       {editing && <div className="checks">
-        <Choice label="Slaap" options={[{ id: 'goed', label: 'Goed' }, { id: 'slecht', label: 'Slecht' }]} value={check?.sleep} onChange={(sleep) => set({ sleep })} />
-        <Choice label="Benen" options={[{ id: 'fris', label: 'Fris' }, { id: 'zwaar', label: 'Zwaar' }]} value={check?.legs} onChange={(legs) => set({ legs })} />
-        <Choice label="Pijn" options={[{ id: 'nee', label: 'Nee' }, { id: 'ja', label: 'Ja' }]} value={check?.pain} onChange={(pain) => set({ pain })} />
-        <Choice label="Ziek" options={[{ id: 'nee', label: 'Nee' }, { id: 'ziek', label: 'Ziek' }, { id: 'koorts', label: 'Koorts' }]} value={check?.sick} onChange={(sick) => set({ sick })} />
+        <Choice label={t('Slaap', 'Sleep')} options={[{ id: 'goed', label: t('Goed', 'Good') }, { id: 'slecht', label: t('Slecht', 'Bad') }]} value={check?.sleep} onChange={(sleep) => set({ sleep })} />
+        <Choice label={t('Benen', 'Legs')} options={[{ id: 'fris', label: t('Fris', 'Fresh') }, { id: 'zwaar', label: t('Zwaar', 'Heavy') }]} value={check?.legs} onChange={(legs) => set({ legs })} />
+        <Choice label={t('Pijn', 'Pain')} options={[{ id: 'nee', label: t('Nee', 'No') }, { id: 'ja', label: t('Ja', 'Yes') }]} value={check?.pain} onChange={(pain) => set({ pain })} />
+        <Choice label={t('Ziek', 'Ill')} options={[{ id: 'nee', label: t('Nee', 'No') }, { id: 'ziek', label: t('Ziek', 'Ill') }, { id: 'koorts', label: t('Koorts', 'Fever') }]} value={check?.sick} onChange={(sick) => set({ sick })} />
       </div>}
       <div aria-live="polite">
         {advice && (
@@ -102,7 +103,7 @@ function CheckCard({ check }: { check?: DayCheck }) {
             <h3>{advice.title}</h3>
             <p>{advice.text}</p>
             {advice.extra && <p><strong>{advice.extra}</strong></p>}
-            <small>{DISCLAIMER}</small>
+            <small>{disclaimer()}</small>
           </div>
         )}
       </div>
@@ -118,16 +119,16 @@ function FoodCard() {
   const earlier = days.filter((d) => d.food && d.date < now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
   return (
     <section className="card">
-      <h2>Voedingstips</h2>
+      <h2>{t('Voedingstips', 'Food tips')}</h2>
       <h3>{tips.title}</h3>
       <ul>{tips.tips.map((t) => <li key={t}>{t}</li>)}</ul>
       <label className="field">
-        Wat werkte goed?
-        <textarea rows={2} placeholder="Bijvoorbeeld: banaan vooraf ging prima" value={food} onChange={(e) => setFood(e.target.value)} onBlur={() => food.trim() !== (day?.food ?? '') && saveDay({ food: food.trim() || undefined })} />
+        {t('Wat werkte goed?', 'What worked well?')}
+        <textarea rows={2} placeholder={t('Bijvoorbeeld: banaan vooraf ging prima', 'For example: banana beforehand went fine')} value={food} onChange={(e) => setFood(e.target.value)} onBlur={() => food.trim() !== (day?.food ?? '') && saveDay({ food: food.trim() || undefined })} />
       </label>
       {earlier.length > 0 && (
         <details>
-          <summary>Eerdere notities</summary>
+          <summary>{t('Eerdere notities', 'Earlier notes')}</summary>
           <ul>{earlier.map((d) => <li key={d.date}>{formatDay(d.date)}: {d.food}</li>)}</ul>
         </details>
       )}

@@ -5,6 +5,7 @@ import { BUILD, RULES, overload, usualPace, weekLoad, type Overload, type WeekLo
 import { formatKm } from './format'
 import { isRun } from './logboek'
 import type { ActiveRace, Answer, BuildPace, Decision, DecisionId, ISODate, PlanWeek, Session, SessionKind, Settings, TrainingDays, TrainingLog } from './types'
+import { t } from './taal'
 
 export const PLAN_END = addDays(PLAN_START, WEEKS * 7 - 1)
 
@@ -160,9 +161,9 @@ function simulate({ days, raceEdits, answers, lighterWeeks, strengthWith, build 
       bigJump: week > 1 && weekRaces.length > 0 && km > recentBest * 1.45 && km - recentBest > 2,
     }
     const reduced = (!weekRaces.length && km < base) || easy < normal
-    if (reduced && light) w.adjustment = { reason: 'te-veel', text: light === 'zelf' ? 'Je koos zelf voor een lichtere week. Goed dat je luistert naar je lijf.' : overText(light, loads.at(-1)!, planned.at(-1)!) }
+    if (reduced && light) w.adjustment = { reason: 'te-veel', text: light === 'zelf' ? t('Je koos zelf voor een lichtere week. Goed dat je luistert naar je lijf.', 'You chose a lighter week yourself. Good that you listen to your body.') : overText(light, loads.at(-1)!, planned.at(-1)!) }
     else if (reduced && behind) w.adjustment = { reason: 'te-weinig', text: behindText(loads, built) }
-    else if (reduced && logs.length && rebuild) w.adjustment = { reason: 'te-weinig', text: 'Je bouwt rustig op naar je gewone schema.' }
+    else if (reduced && logs.length && rebuild) w.adjustment = { reason: 'te-weinig', text: t('Je bouwt rustig op naar je gewone schema.', 'You are building back up to your normal plan.') }
     weeks.push(w)
 
     const load = weekLoad(logs.filter((l) => weekOf(l.date) === week), pace, (id) => w.sessions.find((s) => s.id === id)?.km)
@@ -204,19 +205,19 @@ function limitFromLogs(built: number[], planned: number[], loads: WeekLoad[], bu
 }
 
 function overText(why: Overload, load: WeekLoad, plannedKm: number, thisWeek = false): string {
-  const when = thisWeek ? 'Deze week' : 'Vorige week'
-  const what = why === 'afstand' ? `${when} liep je ${formatKm(load.longKm)} km, gepland was ${formatKm(plannedKm)} km.`
-    : why === 'minuten' ? `${when} liep je flink meer dan gepland.`
-    : `${when} voelden ${load.heavy} lopen zwaar.`
-  return `${what} Je pezen krijgen nu wat extra rust.`
+  const when = thisWeek ? t('Deze week', 'This week') : t('Vorige week', 'Last week')
+  const what = why === 'afstand' ? t(`${when} liep je ${formatKm(load.longKm)} km, gepland was ${formatKm(plannedKm)} km.`, `${when} you ran ${formatKm(load.longKm)} km, planned was ${formatKm(plannedKm)} km.`)
+    : why === 'minuten' ? t(`${when} liep je flink meer dan gepland.`, `${when} you ran a lot more than planned.`)
+    : t(`${when} voelden ${load.heavy} lopen zwaar.`, `${when} ${load.heavy} runs felt hard.`)
+  return t(`${what} Je pezen krijgen nu wat extra rust.`, `${what} Your tendons now get some extra rest.`)
 }
 
 function behindText(loads: WeekLoad[], built: number[]): string {
   const best = Math.max(...built.slice(-LOOKBACK))
-  const start = loads.at(-1)!.runs === 0 && loads.at(-2)?.runs === 0 ? 'Je hebt een paar weken niet gelopen. Je begint rustig opnieuw.'
-    : best > 0 ? `Je langste loop van de laatste weken was ${formatKm(best)} km. Daar bouw je op verder.`
-    : 'Je begint rustig, op jouw moment.'
-  return `${start} Inhalen hoeft niet. Wel gelopen? Log het alsnog, dan past je schema zich aan.`
+  const start = loads.at(-1)!.runs === 0 && loads.at(-2)?.runs === 0 ? t('Je hebt een paar weken niet gelopen. Je begint rustig opnieuw.', 'You have not run for a few weeks. You start again gently.')
+    : best > 0 ? t(`Je langste loop van de laatste weken was ${formatKm(best)} km. Daar bouw je op verder.`, `Your longest run of the last weeks was ${formatKm(best)} km. You build on from there.`)
+    : t('Je begint rustig, op jouw moment.', 'You start gently, when it suits you.')
+  return t(`${start} Inhalen hoeft niet. Wel gelopen? Log het alsnog, dan past je schema zich aan.`, `${start} No need to catch up. Did you run after all? Log it and your plan adjusts.`)
 }
 
 function lightenRest(w: PlanWeek, logs: TrainingLog[], now: ISODate, text: string) {
@@ -263,14 +264,14 @@ function weekSessions(week: number, buildWeek: number, longKm: number, minutes: 
 
   const sessions: Session[] = weekRaces.map((race) => ({
     id: `race-${race.id}`, week, date: race.date, kind: 'wedstrijd', title: race.name, km: race.runKm, race,
-    detail: race.goal ? 'Hoofddoel. Start rustig en eet en drink op tijd.' : 'Training met een startnummer. De tijd telt niet.',
+    detail: race.goal ? t('Hoofddoel. Start rustig en eet en drink op tijd.', 'Main goal. Start easy, and eat and drink in time.') : t('Training met een startnummer. De tijd telt niet.', 'A training run with a race number. Your time does not count.'),
   }))
   if (!weekRaces.length) {
     const date = place(days.long)
     if (date) {
       sessions.push({
-        id: `w${week}-lang`, week, date, kind: 'lang', title: 'Lange loop', km: longKm,
-        detail: buildWeek <= RUN_WALK_UNTIL ? 'Rustig aan. Wissel rennen af met wandelen.' : 'Op praattempo. Een wandelpauze mag altijd.',
+        id: `w${week}-lang`, week, date, kind: 'lang', title: t('Lange loop', 'Long run'), km: longKm,
+        detail: buildWeek <= RUN_WALK_UNTIL ? t('Rustig aan. Wissel rennen af met wandelen.', 'Take it easy. Alternate running and walking.') : t('Op praattempo. Een wandelpauze mag altijd.', 'At talking pace. A walking break is always fine.'),
       })
     }
   }
@@ -283,7 +284,7 @@ function weekSessions(week: number, buildWeek: number, longKm: number, minutes: 
 
 /** Kracht houdt de dagen rond een wedstrijd vrij en schuift dan naar een dag zonder loop. */
 function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays, partner: string): Session[] {
-  const who = partner || 'je trainer'
+  const who = partner || t('je trainer', 'your trainer')
   const taken = new Set<ISODate>()
   const nearRace = (d: ISODate) => races.some((r) => Math.abs(daysBetween(r.date, d)) <= 1)
   const recovering = races.some((r) => r.goal && weekOf(r.date) === w.week - 1)
@@ -296,10 +297,10 @@ function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays, 
     if (date) taken.add(date)
   }
   return [...taken].sort().map((date, i) => ({
-    id: `w${w.week}-kracht-${i + 1}`, week: w.week, date, kind: 'kracht', title: partner ? `Kracht met ${partner}` : 'Krachttraining',
-    detail: recovering ? `Je herstelt van een hoofddoel. Vraag ${who} om het licht te houden.`
-      : w.races.length ? `Wedstrijdweek. Vraag ${who} om je benen te sparen.`
-      : `Vertel ${who} wat je deze week loopt, dan stem je het samen af.`,
+    id: `w${w.week}-kracht-${i + 1}`, week: w.week, date, kind: 'kracht', title: partner ? t(`Kracht met ${partner}`, `Strength with ${partner}`) : t('Krachttraining', 'Strength training'),
+    detail: recovering ? t(`Je herstelt van een hoofddoel. Vraag ${who} om het licht te houden.`, `You are recovering from a main goal. Ask ${who} to keep it light.`)
+      : w.races.length ? t(`Wedstrijdweek. Vraag ${who} om je benen te sparen.`, `Race week. Ask ${who} to spare your legs.`)
+      : t(`Vertel ${who} wat je deze week loopt, dan stem je het samen af.`, `Tell ${who} what you are running this week, so you can plan it together.`),
   }))
 }
 
@@ -309,24 +310,24 @@ export const allSessions = (w: PlanWeek): Session[] => [...w.sessions, ...w.stre
 function runUpSessions(days: TrainingDays): Session[] {
   return Array.from({ length: daysBetween(RUN_UP_START, PLAN_START) }, (_, i) => addDays(RUN_UP_START, i))
     .filter((date) => [...days.easy, days.long].includes(weekday(date)))
-    .map((date) => ({ id: `aanloop-${date}`, week: weekOf(date), date, minutes: easyMinutes(1), ...easyKind(1, 1, 0), title: 'Hardlopen' }))
+    .map((date) => ({ id: `aanloop-${date}`, week: weekOf(date), date, minutes: easyMinutes(1), ...easyKind(1, 1, 0), title: t('Hardlopen', 'Running') }))
 }
 
 function easyKind(week: number, buildWeek: number, slot: number): { kind: SessionKind; title: string; detail: string } {
-  if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: 'Rennen en wandelen', detail: 'Wissel 1 minuut rennen af met 1 minuut wandelen.' }
+  if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: t('Rennen en wandelen', 'Run and walk'), detail: t('Wissel 1 minuut rennen af met 1 minuut wandelen.', 'Alternate 1 minute of running with 1 minute of walking.') }
   if (slot === 0 && week >= HILLS.from && week <= HILLS.to) {
     return (week - HILLS.from) % 2 === 0
-      ? { kind: 'heuvels', title: 'Heuvels of trappen', detail: 'Rustig omhoog, wandelend naar beneden. Goed voor Polen.' }
-      : { kind: 'rugzak', title: 'Wandelen met rugzak', detail: 'Stevig wandelen met een lichte rugzak. Goed voor Polen.' }
+      ? { kind: 'heuvels', title: t('Heuvels of trappen', 'Hills or stairs'), detail: t('Rustig omhoog, wandelend naar beneden. Goed voor Polen.', 'Easy up, walk down. Good for Poland.') }
+      : { kind: 'rugzak', title: t('Wandelen met rugzak', 'Walk with a backpack'), detail: t('Stevig wandelen met een lichte rugzak. Goed voor Polen.', 'Brisk walking with a light backpack. Good for Poland.') }
   }
-  return { kind: 'rustig', title: 'Rustige loop', detail: 'Op praattempo: je kunt een heel gesprek voeren.' }
+  return { kind: 'rustig', title: t('Rustige loop', 'Easy run'), detail: t('Op praattempo: je kunt een heel gesprek voeren.', 'At talking pace: you can hold a full conversation.') }
 }
 
 function addRecovery(weeks: PlanWeek[], races: ActiveRace[]) {
   const all = weeks.flatMap((w) => w.sessions)
   const recover = (s: Session) => {
     if (s.kind === 'wedstrijd') return
-    Object.assign(s, { kind: 'herstel', title: 'Herstelwandeling', detail: 'Alleen wandelen. Je lijf is nog aan het herstellen.', minutes: RECOVERY_MINUTES, km: undefined })
+    Object.assign(s, { kind: 'herstel', title: t('Herstelwandeling', 'Recovery walk'), detail: t('Alleen wandelen. Je lijf is nog aan het herstellen.', 'Walk only. Your body is still recovering.'), minutes: RECOVERY_MINUTES, km: undefined })
   }
   for (const race of races.filter((r) => r.goal)) {
     const first = all.find((s) => s.date > race.date)

@@ -1,4 +1,5 @@
 import type { ISODate } from './types'
+import { t } from './taal'
 
 /**
  * Kalenderdatums als tekst (JJJJ-MM-DD). "Vandaag" komt uit de tijdzone van
@@ -38,22 +39,25 @@ export const daysBetween = (a: ISODate, b: ISODate): number => dayNumber(b) - da
 /** 0 = maandag ... 6 = zondag (1 januari 1970 was een donderdag). */
 export const weekday = (d: ISODate): number => (((dayNumber(d) + 3) % 7) + 7) % 7
 
-export const DAY_NAMES = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'] as const
+const DAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag']
+const DAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+export const dayNames = () => t(DAYS, DAYS_EN)
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const MONTHS_SHORT = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 const monthIndex = (d: ISODate) => Number(d.slice(5, 7)) - 1
 export const dayOfMonth = (d: ISODate) => Number(d.slice(8, 10))
-const monthName = (d: ISODate) => MONTHS[monthIndex(d)]!
+const monthName = (d: ISODate) => t(MONTHS, MONTHS_EN)[monthIndex(d)]!
 export const formatDate = (d: ISODate) => `${dayOfMonth(d)} ${monthName(d)}`
-export const formatShort = (d: ISODate) => `${dayOfMonth(d)} ${MONTHS_SHORT[monthIndex(d)]}`
-export const formatDay = (d: ISODate) => `${DAY_NAMES[weekday(d)]} ${formatDate(d)}`
-export const formatDayShort = (d: ISODate) => `${DAY_NAMES[weekday(d)]!.slice(0, 2)} ${formatShort(d)}`
+export const formatShort = (d: ISODate) => `${dayOfMonth(d)} ${t(MONTHS_SHORT[monthIndex(d)]!, MONTHS_EN[monthIndex(d)]!.slice(0, 3))}`
+export const formatDay = (d: ISODate) => `${dayNames()[weekday(d)]} ${formatDate(d)}`
+export const formatDayShort = (d: ISODate) => `${dayNames()[weekday(d)]!.slice(0, 2)} ${formatShort(d)}`
 
 export function relativeDay(d: ISODate, now: ISODate): string {
   const n = daysBetween(now, d)
-  if (n === 0) return 'vandaag'
-  if (n === 1) return 'morgen'
-  if (n === -1) return 'gisteren'
-  return n > 0 ? `over ${n} dagen` : `${-n} dagen geleden`
+  if (n === 0) return t('vandaag', 'today')
+  if (n === 1) return t('morgen', 'tomorrow')
+  if (n === -1) return t('gisteren', 'yesterday')
+  return n > 0 ? t(`over ${n} dagen`, `in ${n} days`) : t(`${-n} dagen geleden`, `${-n} days ago`)
 }

@@ -1,9 +1,10 @@
 import { COMPLAINTS } from '../data/themas'
-import { DISCLAIMER, SAFETY } from '../lib/advies'
+import { disclaimer, safety } from '../lib/advies'
 import { useStore } from '../store'
 import { Check } from './Check'
 import { Sheet } from './Sheet'
 import { ThemeAdvice } from './ThemeAdvice'
+import { t } from '../lib/taal'
 
 /** Meld een klacht en krijg meteen tips. Meldingen tellen mee voor trends. */
 export function SafetySheet({ onClose }: { onClose: () => void }) {
@@ -11,17 +12,17 @@ export function SafetySheet({ onClose }: { onClose: () => void }) {
   const chosen = days.find((d) => d.date === now)?.complaints ?? []
   const toggle = (id: string, on: boolean) => saveDay({ complaints: on ? [...chosen, id] : chosen.filter((x) => x !== id) })
   return (
-    <Sheet title="Klachten?" onClose={onClose}>
-      <p>Tik aan waar je vandaag last van hebt.</p>
+    <Sheet title={t('Klachten?', 'Any issues?')} onClose={onClose}>
+      <p>{t('Tik aan waar je vandaag last van hebt.', 'Tap what is bothering you today.')}</p>
       <div className="complaints">
         {COMPLAINTS.map((t) => <Check key={t.id} label={t.label} checked={chosen.includes(t.id)} onChange={(on) => toggle(t.id, on)} />)}
       </div>
       <div className="themes" aria-live="polite">
         {COMPLAINTS.filter((t) => chosen.includes(t.id)).map((t) => <ThemeAdvice key={t.id} theme={t} />)}
       </div>
-      <h3>Ziek</h3>
-      <p>Ziek of koorts? Niet trainen. Bel bij koorts je huisarts. {SAFETY}</p>
-      <p className="muted">{DISCLAIMER}</p>
+      <h3>{t('Ziek', 'Ill')}</h3>
+      <p>{t(`Ziek of koorts? Niet trainen. Bel bij koorts je huisarts. ${safety()}`, `Ill or feverish? Don't train. With a fever, call your doctor. ${safety()}`)}</p>
+      <p className="muted">{disclaimer()}</p>
     </Sheet>
   )
 }
@@ -29,11 +30,11 @@ export function SafetySheet({ onClose }: { onClose: () => void }) {
 export function WelcomeSheet() {
   const { saveSettings } = useStore()
   return (
-    <Sheet title="Eerst dit">
-      <p className="lead">Overleg met je arts voordat je begint.</p>
-      <p>{SAFETY}</p>
-      <p className="muted">Het advies in deze app is een vuistregel, geen medisch oordeel. Je gegevens blijven op dit toestel.</p>
-      <button className="primary" onClick={() => saveSettings({ welcomed: true })}>Begrepen</button>
+    <Sheet title={t('Eerst dit', 'First things first')}>
+      <p className="lead">{t('Overleg met je arts voordat je begint.', 'Talk to your doctor before you start.')}</p>
+      <p>{safety()}</p>
+      <p className="muted">{t('Het advies in deze app is een vuistregel, geen medisch oordeel. Je gegevens blijven op dit toestel.', 'The advice in this app is a rule of thumb, not medical advice. Your data stays on this device.')}</p>
+      <button className="primary" onClick={() => saveSettings({ welcomed: true })}>{t('Begrepen', 'Got it')}</button>
     </Sheet>
   )
 }

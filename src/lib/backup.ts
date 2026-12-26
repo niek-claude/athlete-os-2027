@@ -6,6 +6,7 @@ import { isISODate } from './dates'
 import { FEELINGS, SPORTS } from './logboek'
 import { PLAN_END, daysAreValid, defaultDays } from './plan'
 import type { AppData, DayCheck, DayLog, RaceEdit, Settings, TrainingLog } from './types'
+import { t } from './taal'
 
 const APP = 'athlete-os-2027'
 const VERSION = 1
@@ -14,7 +15,7 @@ export const MAX_WATER = 10_000
 
 export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, stepGoal: STEP_DEFAULT, glass: GLASS_DEFAULT, supplements: DEFAULT_SUPPLEMENTS, bikeDays: [0, 1, 2, 3, 4], strengthWith: 'Mario',
   track: Object.fromEntries(TRACKS.map((t) => [t.id, true])) as Settings['track'], dynamic: true, build: 'normaal', tips: true, trendMin: TREND_DEFAULT,
-  answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
+  answers: {}, theme: 'systeem', lang: 'nl', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -24,14 +25,14 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const isNum = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
 const oneOf = <T extends string>(v: unknown, options: readonly T[]): v is T => options.includes(v as T)
 const fail = (what: string): never => {
-  throw new Error(`Dit bestand klopt niet: ${what}. Er is niets veranderd.`)
+  throw new Error(t(`Dit bestand klopt niet: ${what}. Er is niets veranderd.`, `This file is not right: ${what}. Nothing was changed.`))
 }
 
 function readLog(v: unknown): TrainingLog {
   if (
     !isObj(v) || typeof v.id !== 'string' || !v.id || !isISODate(v.date) || !oneOf(v.sport, SPORTS.map((s) => s.id)) ||
     !isNum(v.minutes, 1, 1440) || !oneOf(v.feeling, FEELINGS.map((f) => f.id)) || (v.km !== undefined && !isNum(v.km, 0, 300))
-  ) return fail('een training is onleesbaar')
+  ) return fail(t('een training is onleesbaar', 'a session is unreadable'))
   return {
     id: v.id, date: v.date, sport: v.sport, minutes: v.minutes, feeling: v.feeling,
     ...(v.km !== undefined && { km: v.km as number }),
@@ -41,7 +42,7 @@ function readLog(v: unknown): TrainingLog {
 }
 
 function readCheck(v: unknown): DayCheck {
-  if (!isObj(v) || !isISODate(v.date)) return fail('een dagcheck is onleesbaar')
+  if (!isObj(v) || !isISODate(v.date)) return fail(t('een dagcheck is onleesbaar', 'a daily check is unreadable'))
   const c: DayCheck = { date: v.date }
   if (oneOf(v.sleep, ['goed', 'slecht'])) c.sleep = v.sleep
   if (oneOf(v.legs, ['fris', 'zwaar'])) c.legs = v.legs
@@ -51,11 +52,11 @@ function readCheck(v: unknown): DayCheck {
 }
 
 function readDay(v: unknown): DayLog {
-  if (!isObj(v) || !isISODate(v.date) || (v.steps !== undefined && !isNum(v.steps, 0, 200_000)) || (v.water !== undefined && !isNum(v.water, 0, MAX_WATER))) return fail('een dag is onleesbaar')
-  if (v.weight !== undefined && !isNum(v.weight, WEIGHT.min, WEIGHT.max)) return fail('een gewicht is onleesbaar')
+  if (!isObj(v) || !isISODate(v.date) || (v.steps !== undefined && !isNum(v.steps, 0, 200_000)) || (v.water !== undefined && !isNum(v.water, 0, MAX_WATER))) return fail(t('een dag is onleesbaar', 'a day is unreadable'))
+  if (v.weight !== undefined && !isNum(v.weight, WEIGHT.min, WEIGHT.max)) return fail(t('een gewicht is onleesbaar', 'a weight is unreadable'))
   const ids = MEALS.map((m) => m.id)
   const kcal = isObj(v.kcal) ? Object.entries(v.kcal) : []
-  if (!kcal.every(([id, n]) => oneOf(id, ids) && isNum(n, 0, MAX_KCAL))) return fail('een maaltijd is onleesbaar')
+  if (!kcal.every(([id, n]) => oneOf(id, ids) && isNum(n, 0, MAX_KCAL))) return fail(t('een maaltijd is onleesbaar', 'a meal is unreadable'))
   return normalizeDay({
     date: v.date,
     ...(v.steps !== undefined && { steps: v.steps as number }),
@@ -115,6 +116,7 @@ export function readSettings(v: unknown): Settings {
   if (typeof v.strengthWith === 'string') s.strengthWith = v.strengthWith.slice(0, 24)
   if (typeof v.dynamic === 'boolean') s.dynamic = v.dynamic
   if (oneOf(v.build, ['voorzichtig', 'normaal'])) s.build = v.build
+  if (oneOf(v.lang, ['nl', 'en'])) s.lang = v.lang
   if (typeof v.tips === 'boolean') s.tips = v.tips
   if (Number.isInteger(v.trendMin) && isNum(v.trendMin, 2, 7)) s.trendMin = v.trendMin
   s.hintHidden = v.hintHidden === true

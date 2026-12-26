@@ -1,0 +1,57 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DECISIONS, WATER_SIZES } from '../src/data/schema'
+import { THEMES } from '../src/data/themas'
+import { foodTips } from '../src/data/voeding'
+import { advise, disclaimer, safety } from '../src/lib/advies'
+import { defaultSettings, readSettings } from '../src/lib/backup'
+import { MEALS, TRACKS } from '../src/lib/dagelijks'
+import { addDays, formatDay, relativeDay } from '../src/lib/dates'
+import { formatEuro, formatKm, formatWater, inputNumber, parseSteps } from '../src/lib/format'
+import { FEELINGS, SPORTS } from '../src/lib/logboek'
+import { allSessions, buildPlan } from '../src/lib/plan'
+import { setLang } from '../src/lib/taal'
+import { buildReport, mentions } from '../src/lib/trends'
+
+const DUTCH = /\b(de|het|een|je|jouw|van|en|niet|geen|voor|naar|met|dan|bij|aan|dag|dagen|vandaag|loop|loopt|rustig|zwaar|eten|eiwit|stappen|kracht|gisteren|ja|nee|januari|maart|mei|maandag|zondag)\b/i
+
+/** Verzamelt alle zichtbare tekst uit een object, ook uit getters. */
+const texts = (v: unknown): string[] =>
+  typeof v === 'string' ? [v] : v instanceof RegExp || !v || typeof v !== 'object' ? [] : Object.entries(v).flatMap(([k, x]) => (['id', 'kind', 'reason', 'status', 'answer', 'level', 'raceIds', 'shortenedBy'].includes(k) ? [] : texts(x)))
+
+beforeEach(() => setLang('en'))
+afterEach(() => setLang('nl'))
+
+describe('Engels', () => {
+  it('laat nergens Nederlands staan in schema, tips en lijsten', () => {
+    const now = '2027-03-10'
+    const logs = [0, 2, 5].map((i) => ({ id: `${i}`, date: addDays('2027-03-01', i), sport: 'hardlopen' as const, minutes: 90, km: 14, feeling: 'zwaar' as const }))
+    const plans = [buildPlan(defaultSettings), buildPlan(defaultSettings, logs, now), buildPlan({ ...defaultSettings, lighterWeeks: [10] }, [], now), buildPlan(defaultSettings, [], '2027-06-01')]
+    const advice = [{ sick: 'koorts' }, { sick: 'ziek' }, { pain: 'ja' }, { sleep: 'slecht', legs: 'zwaar', pain: 'nee', sick: 'nee' }, { sleep: 'goed', legs: 'zwaar', pain: 'nee', sick: 'nee' }, { sleep: 'goed', legs: 'fris', pain: 'nee', sick: 'nee' }]
+      .flatMap((c) => [true, false].map((x) => advise({ date: now, ...c } as never, [], x, x)))
+    const all = plans[0]!.weeks.flatMap(allSessions)
+    const food = [[], ...all.map((s) => [s])].flatMap((s) => [foodTips(s, []), foodTips([], s)])
+    const found = texts([plans, advice, food, DECISIONS, WATER_SIZES, THEMES, MEALS, TRACKS, SPORTS, FEELINGS, safety(), disclaimer(), buildReport({ days: [{ date: now, water: 500, noSweets: false, steps: 100 }], logs, checks: [{ date: now, sick: 'ziek', pain: 'ja' }] }, plans[1]!, now)])
+    expect(found.length).toBeGreaterThan(500)
+    expect([...new Set(found.filter((x) => DUTCH.test(x)))]).toEqual([])
+  })
+  it('schrijft datums en getallen op zijn Engels', () => {
+    expect(formatDay('2026-12-26')).toBe('Saturday 26 December')
+    expect(relativeDay('2027-01-04', '2026-12-26')).toBe('in 9 days')
+    expect([formatKm(21.1), formatWater(2500), formatEuro(27.5), inputNumber(80.4)]).toEqual(['21.1', '2.5 l', '€27.50', '80.4'])
+    expect([parseSteps('8,213'), parseSteps('8213 steps')]).toEqual([8213, 8213])
+  })
+})
+
+it('begint in het Nederlands en onthoudt je keuze', () => {
+  expect(readSettings({}).lang).toBe('nl')
+  expect(readSettings({ lang: 'en' }).lang).toBe('en')
+  expect(readSettings({ lang: 'fr' }).lang).toBe('nl')
+  setLang('nl')
+  expect([formatDay('2026-12-26'), formatKm(21.1), inputNumber(80.4)]).toEqual(['zaterdag 26 december', '21,1', '80,4'])
+})
+
+it('herkent dagboektekst in beide talen, wat je ook kiest', () => {
+  const hit = (id: string, text: string) => mentions(text, THEMES.find((x) => x.id === id)!)
+  expect([hit('pezen', 'My calf is tight'), hit('slaap', 'Slept badly'), hit('alcohol', 'Twee biertjes op'), hit('alcohol', 'Bit hungover')]).toEqual([true, true, true, true])
+  expect([hit('pezen', 'No calf issues'), hit('pijn', 'not painful'), hit('alcohol', 'geen alcohol'), hit('pezen', 'fine, but my calf hurts')]).toEqual([false, false, false, true])
+})

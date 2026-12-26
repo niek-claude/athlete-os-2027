@@ -1,3 +1,5 @@
+import type { Lang } from './taal'
+
 export type ISODate = string // JJJJ-MM-DD, altijd een kalenderdatum in Amsterdam
 
 export type RaceStatus = 'open' | 'ingeschreven' | 'niet'
@@ -155,6 +157,7 @@ export interface Settings {
   raceEdits: Record<string, RaceEdit>
   answers: Answers
   theme: Theme
+  lang: Lang
   welcomed: boolean
   /** Installatie-uitleg weggeklikt. */
   hintHidden: boolean

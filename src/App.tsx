@@ -10,13 +10,14 @@ import { Plan } from './screens/Plan'
 import { Vandaag } from './screens/Vandaag'
 import { Wedstrijden } from './screens/Wedstrijden'
 import { useStore } from './store'
+import { t } from './lib/taal'
 
 const TABS: { id: string; label: string; icon: IconName; screen: () => React.JSX.Element }[] = [
   { id: 'home', label: 'Home', icon: 'home', screen: Home },
-  { id: 'vandaag', label: 'Vandaag', icon: 'sun', screen: Vandaag },
+  { id: 'vandaag', get label() { return t('Vandaag', 'Today') }, icon: 'sun', screen: Vandaag },
   { id: 'plan', label: 'Plan', icon: 'mountain', screen: Plan },
-  { id: 'wedstrijden', label: 'Wedstrijden', icon: 'flag', screen: Wedstrijden },
-  { id: 'logboek', label: 'Logboek', icon: 'grid', screen: Logboek },
+  { id: 'wedstrijden', get label() { return t('Wedstrijden', 'Races') }, icon: 'flag', screen: Wedstrijden },
+  { id: 'logboek', get label() { return t('Logboek', 'Log') }, icon: 'grid', screen: Logboek },
 ]
 const current = () => TABS.find((t) => t.id === location.hash.slice(1)) ?? TABS[0]!
 
@@ -42,11 +43,11 @@ export function App() {
           <h1>{tab.label}</h1>
           {(tab.id === 'home' || tab.id === 'vandaag') && <time dateTime={now}>{capitalize(formatDay(now))}</time>}
         </div>
-        <button className="quiet" onClick={() => setSheet('safety')}><Icon name="alert" /> Klachten?</button>
-        <button className="icon-button" aria-label="Instellingen" onClick={() => setSheet('settings')}><Icon name="gear" /></button>
+        <button className="quiet" onClick={() => setSheet('safety')}><Icon name="alert" /> {t('Klachten?', 'Issues?')}</button>
+        <button className="icon-button" aria-label={t('Instellingen', 'Settings')} onClick={() => setSheet('settings')}><Icon name="gear" /></button>
       </header>
       <main><Screen /></main>
-      <nav className="tabs" aria-label="Hoofdmenu">
+      <nav className="tabs" aria-label={t('Hoofdmenu', 'Main menu')}>
         {TABS.map((t) => (
           <a key={t.id} href={`#${t.id}`} aria-current={t.id === tab.id ? 'page' : undefined}>
             <Icon name={t.icon} />

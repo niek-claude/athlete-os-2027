@@ -49,6 +49,10 @@ Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
 
 Home stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts`). De weekscore (`src/lib/score.ts`) is het deel van je ingevulde doelen dat je haalde. Kcal, gewicht en gemiste trainingen tellen niet mee. Vandaag telt alleen mee wat al gelukt is.
 
+## Taal
+
+Nederlands of Engels kies je bovenaan *Instellingen*. In de code staat elke tekst in beide talen naast elkaar: `t('Opslaan', 'Save')` (`src/lib/taal.ts`). Vaste lijsten gebruiken een getter, zodat ze meewisselen.
+
 ## Stappen
 
 Een webapp kan geen stappen tellen als hij dicht is en mag Gezondheid niet lezen. Laat de opdracht daarom elke avond vanzelf lopen (Opdrachten → Automatisering → Tijdstip → Voer direct uit). Hij kopieert je stappen, daarna is het één tik op *Plak uit Gezondheid*.

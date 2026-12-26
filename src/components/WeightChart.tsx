@@ -2,6 +2,7 @@ import { weightTrend } from '../lib/dagelijks'
 import { daysBetween, formatShort } from '../lib/dates'
 import { formatKm } from '../lib/format'
 import { useStore } from '../store'
+import { t } from '../lib/taal'
 
 const W = 328
 const H = 130
@@ -21,8 +22,8 @@ export function WeightChart() {
   const y = (kg: number) => 8 + ((high - kg) / (high - low)) * (H - 34)
   return (
     <figure className="weight">
-      <figcaption><h2>Gewicht</h2><p><strong>{formatKm(last.average)} kg</strong> gemiddeld over 7 dagen</p></figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Gemiddelde van ${formatKm(first.average)} naar ${formatKm(last.average)} kg tussen ${formatShort(first.date)} en ${formatShort(last.date)}`}>
+      <figcaption><h2>{t('Gewicht', 'Weight')}</h2><p><strong>{formatKm(last.average)} kg</strong> {t('gemiddeld over 7 dagen', 'average over 7 days')}</p></figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t(`Gemiddelde van ${formatKm(first.average)} naar ${formatKm(last.average)} kg tussen ${formatShort(first.date)} en ${formatShort(last.date)}`, `Average from ${formatKm(first.average)} to ${formatKm(last.average)} kg between ${formatShort(first.date)} and ${formatShort(last.date)}`)}>
         {[low, high].map((kg) => <g key={kg}><path className="axis" d={`M34 ${y(kg)}H${W - 10}`} /><text x="0" y={y(kg) + 4}>{kg}</text></g>)}
         {points.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.weight)} r="2.5" />)}
         <path className="line" d={`M${points.map((p) => `${x(p.date).toFixed(1)} ${y(p.average).toFixed(1)}`).join('L')}`} />

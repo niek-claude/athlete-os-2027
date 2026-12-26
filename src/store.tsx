@@ -4,6 +4,7 @@ import * as db from './lib/db'
 import { hourNow, today } from './lib/dates'
 import { buildPlan, type Plan } from './lib/plan'
 import type { AppData, DayCheck, DayLog, ISODate, Settings, TrainingLog } from './lib/types'
+import { setLang, t } from './lib/taal'
 
 interface Store extends AppData {
   now: ISODate
@@ -87,10 +88,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((text: string) => setMessage({ text }), [])
   const settings = data?.settings
   const logs = data?.logs
+  // Vóór het schema en alle schermen, zodat die meteen in de juiste taal staan.
+  const lang = settings?.lang ?? 'nl'
+  setLang(lang)
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   const plan = useMemo(() => (settings && logs ? buildPlan(settings, logs, now) : null), [settings, logs, now])
 
-  if (error) return <p className="boot">Je gegevens openen niet. Sluit de app en open hem opnieuw. Sta je in een privévenster? Gebruik dan een gewoon venster.</p>
-  if (!data || !plan) return <p className="boot">Even laden…</p>
+  if (error) return <p className="boot">{t('Je gegevens openen niet. Sluit de app en open hem opnieuw. Sta je in een privévenster? Gebruik dan een gewoon venster.', 'Your data will not open. Close the app and open it again. In a private window? Use a normal one instead.')}</p>
+  if (!data || !plan) return <p className="boot">{t('Even laden…', 'Loading…')}</p>
 
   const save = async (write: Promise<void>, change: (d: AppData) => AppData) => {
     try {
@@ -98,7 +105,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setData((d) => change(d!))
       return true
     } catch {
-      toast('Opslaan is niet gelukt. Probeer het nog eens.')
+      toast(t('Opslaan is niet gelukt. Probeer het nog eens.', 'Saving failed. Please try again.'))
       return false
     }
   }

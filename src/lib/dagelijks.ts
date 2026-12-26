@@ -1,11 +1,12 @@
 import { addDays, weekday } from './dates'
 import type { DayLog, ISODate, MealId, Settings, Supplement, TrackId } from './types'
+import { t } from './taal'
 
 export const MEALS: { id: MealId; label: string }[] = [
-  { id: 'ontbijt', label: 'Ontbijt' },
-  { id: 'lunch', label: 'Lunch' },
-  { id: 'avondeten', label: 'Avondeten' },
-  { id: 'tussendoor', label: 'Tussendoor' },
+  { id: 'ontbijt', get label() { return t('Ontbijt', 'Breakfast') } },
+  { id: 'lunch', get label() { return t('Lunch', 'Lunch') } },
+  { id: 'avondeten', get label() { return t('Avondeten', 'Dinner') } },
+  { id: 'tussendoor', get label() { return t('Tussendoor', 'Snacks') } },
 ]
 /** Bij deze maaltijden houd je eiwit bij. */
 export const PROTEIN_MEALS = MEALS.filter((m) => m.id !== 'tussendoor')
@@ -15,15 +16,17 @@ export const DEFAULT_SUPPLEMENTS: Supplement[] = [
   { id: 'creatine', label: 'Creatine' },
   { id: 'omega', label: 'Omega' },
 ]
+/** Een eigen naam blijft staan; alleen de standaardnaam vertaalt mee. */
+export const supplementLabel = (x: Supplement) => (x.id === 'vitamine-d' && x.label === 'Vitamine D' ? t('Vitamine D', 'Vitamin D') : x.label)
 export const TRACKS: { id: TrackId; label: string }[] = [
-  { id: 'water', label: 'Water' },
-  { id: 'steps', label: 'Stappen' },
-  { id: 'kcal', label: 'Voeding: kcal' },
-  { id: 'protein', label: 'Voeding: eiwit' },
-  { id: 'supplements', label: 'Supplementen' },
-  { id: 'weight', label: 'Gewicht' },
-  { id: 'bike', label: 'Fietsen naar werk' },
-  { id: 'sweets', label: 'Niet snoepen' },
+  { id: 'water', get label() { return t('Water', 'Water') } },
+  { id: 'steps', get label() { return t('Stappen', 'Steps') } },
+  { id: 'kcal', get label() { return t('Voeding: kcal', 'Food: kcal') } },
+  { id: 'protein', get label() { return t('Voeding: eiwit', 'Food: protein') } },
+  { id: 'supplements', get label() { return t('Supplementen', 'Supplements') } },
+  { id: 'weight', get label() { return t('Gewicht', 'Weight') } },
+  { id: 'bike', get label() { return t('Fietsen naar werk', 'Cycling to work') } },
+  { id: 'sweets', get label() { return t('Niet snoepen', 'No sweets') } },
 ]
 export const WEIGHT = { min: 30, max: 250 }
 

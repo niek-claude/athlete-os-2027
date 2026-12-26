@@ -6,6 +6,7 @@ import { longestPerWeek } from '../lib/logboek'
 import { PLAN_END, weekOf } from '../lib/plan'
 import type { ISODate } from '../lib/types'
 import { useStore } from '../store'
+import { t } from '../lib/taal'
 
 const W = 360
 const H = 236
@@ -40,7 +41,7 @@ export function YearChart() {
   return (
     <figure className="year">
       <div className="year-plot">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Je jaar als berglandschap. De hoogte is de lange loop per week. Hoogste punt: ${formatKm(Math.max(...plan.weeks.map((p) => p.longKm)))} km.`}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t(`Je jaar als berglandschap. De hoogte is de lange loop per week. Hoogste punt: ${formatKm(Math.max(...plan.weeks.map((p) => p.longKm)))} km.`, `Your year as a mountain range. The height is the long run per week. Highest point: ${formatKm(Math.max(...plan.weeks.map((p) => p.longKm)))} km.`)}>
           <defs>
             <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#32163c" />
@@ -65,7 +66,7 @@ export function YearChart() {
           {MONTHS.map((m, i) => <text key={i} className="month" x={x(`2027-${String(i + 1).padStart(2, '0')}-15`)} y={H - 8}>{m}</text>)}
           <path className="today" d={`M${todayX} ${TOP - 22}V${H - 24}`} />
           <text className="today-label" x={Math.min(W - 6, todayX + 5)} y={TOP - 13} textAnchor={todayX > W - 60 ? 'end' : 'start'} dx={todayX > W - 60 ? -8 : 0}>
-            {inPlan ? 'vandaag' : now < PLAN_START ? 'week 1' : 'klaar'}
+            {inPlan ? t('vandaag', 'today') : now < PLAN_START ? 'week 1' : t('klaar', 'done')}
           </text>
           {flags.map((r) => {
             const fx = x(r.date)
@@ -81,15 +82,15 @@ export function YearChart() {
           {runs.map((l) => <circle key={l.id} className="run" cx={x(l.date)} cy={y(l.km)} r="4" />)}
           {picked && <circle className="picked" cx={sel.x} cy={sel.y} r="6" />}
         </svg>
-        <input type="range" min={1} max={WEEKS} value={week} aria-label="Bekijk een week" aria-valuetext={`Week ${week}, ${formatKm(w.longKm)} km`} onChange={(e) => setPicked(Number(e.target.value))} />
+        <input type="range" min={1} max={WEEKS} value={week} aria-label={t('Bekijk een week', 'View a week')} aria-valuetext={`Week ${week}, ${formatKm(w.longKm)} km`} onChange={(e) => setPicked(Number(e.target.value))} />
       </div>
       <figcaption>
-        <p className="legend"><span className="key-plan">schema</span>{changed && <span className="key-original">oorspronkelijk</span>}<span className="key-run">jouw langste loop</span></p>
+        <p className="legend"><span className="key-plan">{t('schema', 'plan')}</span>{changed && <span className="key-original">{t('oorspronkelijk', 'original')}</span>}<span className="key-run">{t('jouw langste loop', 'your longest run')}</span></p>
         <p aria-live="polite">
-          <strong>Week {week}: {formatKm(w.longKm)} km</strong> {w.races.map((r) => r.name).join(', ') || 'lange loop'}
-          <br /><span className="muted">{formatDate(w.start)} t/m {formatDate(w.end)}{best > 0 && `, jouw langste: ${formatKm(best)} km`}</span>
+          <strong>Week {week}: {formatKm(w.longKm)} km</strong> {w.races.map((r) => r.name).join(', ') || t('lange loop', 'long run')}
+          <br /><span className="muted">{formatDate(w.start)} {t('t/m', 'to')} {formatDate(w.end)}{best > 0 && t(`, jouw langste: ${formatKm(best)} km`, `, your longest: ${formatKm(best)} km`)}</span>
         </p>
-        <p className="muted">Schuif over de bergen om een week te bekijken.</p>
+        <p className="muted">{t('Schuif over de bergen om een week te bekijken.', 'Slide across the mountains to view a week.')}</p>
       </figcaption>
     </figure>
   )

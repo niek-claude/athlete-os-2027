@@ -1,18 +1,19 @@
 import type { Feeling, Session, Sport, TrainingLog } from './types'
+import { t } from './taal'
 
 export const SPORTS: { id: Sport; label: string }[] = [
-  { id: 'hardlopen', label: 'Hardlopen' },
+  { id: 'hardlopen', get label() { return t('Hardlopen', 'Running') } },
   { id: 'trail', label: 'Trail' },
   { id: 'ruck', label: 'Ruck' },
   { id: 'krav-maga', label: 'Krav maga' },
-  { id: 'wandelen', label: 'Stevig wandelen' },
-  { id: 'fietsen', label: 'Fietsen' },
-  { id: 'kracht', label: 'Kracht' },
+  { id: 'wandelen', get label() { return t('Stevig wandelen', 'Brisk walking') } },
+  { id: 'fietsen', get label() { return t('Fietsen', 'Cycling') } },
+  { id: 'kracht', get label() { return t('Kracht', 'Strength') } },
 ]
 export const FEELINGS: { id: Feeling; label: string }[] = [
-  { id: 'goed', label: 'Goed' },
-  { id: 'oke', label: 'Oké' },
-  { id: 'zwaar', label: 'Zwaar' },
+  { id: 'goed', get label() { return t('Goed', 'Good') } },
+  { id: 'oke', get label() { return t('Oké', 'OK') } },
+  { id: 'zwaar', get label() { return t('Zwaar', 'Hard') } },
 ]
 export const sportLabel = (s: Sport) => SPORTS.find((x) => x.id === s)!.label
 

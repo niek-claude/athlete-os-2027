@@ -6,6 +6,7 @@ import { formatKm, formatWater } from './format'
 import { FEELINGS, sportLabel } from './logboek'
 import { weekOf, type Plan } from './plan'
 import type { AppData, DayLog, ISODate, Settings } from './types'
+import { t } from './taal'
 
 export interface Trend {
   theme: Theme
@@ -14,11 +15,11 @@ export interface Trend {
 
 /** Noemt de tekst het thema echt? "Geen last van mijn kuit" telt niet mee. */
 export function mentions(text: string, theme: Theme): boolean {
-  return text.split(/[.,;!?\n]|\bmaar\b/i).some((part) => {
+  return text.split(/[.,;!?\n]|\b(?:maar|but)\b/i).some((part) => {
     const match = theme.words.exec(part)
     if (!match) return false
     const around = part.slice(0, match.index)
-    return !/\b(geen|niet|zonder|nooit|nergens)\b/i.test(around) && !/^\W*(is |zijn |was |waren )?(weg|over|voorbij)\b/i.test(part.slice(match.index + match[0].length))
+    return !/\b(geen|niet|zonder|nooit|nergens|no|not|without|never|isn't|wasn't)\b/i.test(around) && !/^\W*(is |zijn |was |waren |are |were )?(weg|over|voorbij|gone|better)\b/i.test(part.slice(match.index + match[0].length))
   })
 }
 
@@ -63,24 +64,24 @@ export function buildReport(data: TrendInput, plan: Plan, now: ISODate, prefs: T
   const from = addDays(now, -27)
   const inRange = <T extends { date: ISODate }>(list: T[]) => list.filter((x) => x.date >= from && x.date <= now).sort((a, b) => a.date.localeCompare(b.date))
   const lines = [
-    `Mijn Athlete OS, ${formatDay(from)} t/m ${formatDay(now)}.`,
-    'Zoek trends en verbeter mijn aanpak en training. Zie je een wens of ergernis over de app, verbeter dan ook de app.',
-    '', 'SCHEMA (lange loop)',
-    ...plan.weeks.filter((w) => w.end >= from && w.week <= weekOf(now) + 2).map((w) => `Week ${w.week}: ${formatKm(w.longKm)} km${w.longKm < w.originalKm ? ` (was ${formatKm(w.originalKm)})` : ''}${w.adjustment ? ` - ${w.adjustment.text}` : ''}`),
-    '', 'TRAININGEN',
+    t(`Mijn Athlete OS, ${formatDay(from)} t/m ${formatDay(now)}.`, `My Athlete OS, ${formatDay(from)} to ${formatDay(now)}.`),
+    t('Zoek trends en verbeter mijn aanpak en training. Zie je een wens of ergernis over de app, verbeter dan ook de app.', 'Look for trends and improve my approach and training. If you see a wish or annoyance about the app, improve the app too.'),
+    '', t('SCHEMA (lange loop)', 'PLAN (long run)'),
+    ...plan.weeks.filter((w) => w.end >= from && w.week <= weekOf(now) + 2).map((w) => `Week ${w.week}: ${formatKm(w.longKm)} km${w.longKm < w.originalKm ? ` (${t('was', 'was')} ${formatKm(w.originalKm)})` : ''}${w.adjustment ? ` - ${w.adjustment.text}` : ''}`),
+    '', t('TRAININGEN', 'SESSIONS'),
     ...inRange(data.logs).map((l) => `${formatShort(l.date)}: ${sportLabel(l.sport)}, ${l.minutes} min${l.km ? `, ${formatKm(l.km)} km` : ''}, ${FEELINGS.find((f) => f.id === l.feeling)!.label.toLowerCase()}${l.note ? ` - ${l.note}` : ''}`),
-    '', 'DAGCHECK (alleen wat minder was)',
+    '', t('DAGCHECK (alleen wat minder was)', 'DAILY CHECK (only what was off)'),
     ...inRange(data.checks).flatMap((c) => {
-      const bad = [c.sleep === 'slecht' && 'slecht geslapen', c.legs === 'zwaar' && 'zware benen', c.pain === 'ja' && 'pijn', c.sick && c.sick !== 'nee' && c.sick].filter(Boolean)
+      const bad = [c.sleep === 'slecht' && t('slecht geslapen', 'slept badly'), c.legs === 'zwaar' && t('zware benen', 'heavy legs'), c.pain === 'ja' && t('pijn', 'pain'), c.sick && c.sick !== 'nee' && (c.sick === 'ziek' ? t('ziek', 'ill') : t('koorts', 'fever'))].filter(Boolean)
       return bad.length ? [`${formatShort(c.date)}: ${bad.join(', ')}`] : []
     }),
-    '', 'DAGEN',
+    '', t('DAGEN', 'DAYS'),
     ...inRange(data.days).flatMap((d) => {
       const kcal = totalKcal(d)
-      const parts = [d.weight && `${formatKm(d.weight)} kg`, kcal !== null && `${kcal} kcal`, d.water && `${formatWater(d.water)} water`, d.steps !== undefined && `${d.steps} stappen`, d.noSweets === false && 'gesnoept', d.protein && `eiwit bij ${d.protein.length} van 3`, d.supplements && `${d.supplements.length} supplementen`, d.complaints?.length && `klachten: ${COMPLAINTS.filter((c) => d.complaints!.includes(c.id)).map((c) => c.label.toLowerCase()).join(' + ')}`, d.food && `eten: ${d.food}`, d.note && `dagboek: ${d.note}`].filter(Boolean)
+      const parts = [d.weight && `${formatKm(d.weight)} kg`, kcal !== null && `${kcal} kcal`, d.water && `${formatWater(d.water)} ${t('water', 'of water')}`, d.steps !== undefined && `${d.steps} ${t('stappen', 'steps')}`, d.noSweets === false && t('gesnoept', 'had sweets'), d.protein && t(`eiwit bij ${d.protein.length} van 3`, `protein at ${d.protein.length} of 3`), d.supplements && `${d.supplements.length} ${t('supplementen', 'supplements')}`, d.complaints?.length && `${t('klachten', 'complaints')}: ${COMPLAINTS.filter((c) => d.complaints!.includes(c.id)).map((c) => c.label.toLowerCase()).join(' + ')}`, d.food && `${t('eten', 'food')}: ${d.food}`, d.note && `${t('dagboek', 'diary')}: ${d.note}`].filter(Boolean)
       return parts.length ? [`${formatShort(d.date)}: ${parts.join(', ')}`] : []
     }),
-    '', 'TRENDS VOLGENS DE APP',
+    '', t('TRENDS VOLGENS DE APP', 'TRENDS ACCORDING TO THE APP'),
     ...findTrends(data, now, prefs).map((t) => `${t.theme.label}: ${t.dates.map(formatShort).join(', ')}`),
   ]
   return lines.join('\n')
