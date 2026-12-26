@@ -9,11 +9,11 @@ De app heeft een https-adres nodig. Alleen dan kun je hem installeren en offline
 1. Elke push naar `main` test de app en zet hem online via GitHub Pages (`.github/workflows/pages.yml`). Zet dit één keer aan bij *Settings → Pages → Source: GitHub Actions*.
 2. Liever een andere host? Draai `npm install` en `npm run build` en zet de map `dist` online.
 3. Open het adres op je telefoon:
-   - **iPhone (Safari):** deelknop, dan *Zet op beginscherm*.
+   - **iPhone (Safari of Chrome):** deelknop, dan *Zet op beginscherm*.
    - **Android (Chrome):** menu, dan *App installeren*.
 4. Open de app voortaan via het icoon.
 
-**Houd steeds hetzelfde adres.** Je gegevens horen bij dat adres. Een nieuwe versie zet je dus op dezelfde site. Verhuis je toch, exporteer dan eerst en importeer op het nieuwe adres. Op iPhone hebben Safari en het icoon elk hun eigen opslag: log dus alleen via het icoon.
+**Houd steeds hetzelfde adres.** Je gegevens horen bij dat adres. Een nieuwe versie zet je dus op dezelfde site. Verhuis je toch, exporteer dan eerst en importeer op het nieuwe adres. Op iPhone hebben de browser en het icoon elk hun eigen opslag: log dus alleen via het icoon.
 
 Wie het adres kent, ziet een lege app met het schema. Je trainingen en dagchecks staan er niet bij.
 
