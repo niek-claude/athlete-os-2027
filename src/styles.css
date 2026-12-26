@@ -217,8 +217,8 @@ body:has(.water) .toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .question h2 { font-size: 1.9rem; }
 .options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .options button { min-height: 58px; font-size: 1.1rem; }
-.today { grid-template-columns: auto 1fr; align-items: baseline; }
-.today strong { text-align: right; }
+
+
 .score-number { font-size: 1.1rem; }
 .score-number strong { font: 900 5rem/.9 Kop, Impact, sans-serif; margin-right: 4px; }
 .score dl > div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }

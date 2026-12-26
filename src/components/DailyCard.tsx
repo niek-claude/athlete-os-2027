@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EAT_ON_ROUTE_KM } from '../data/voeding'
 import { PROTEIN_MEALS, WEIGHT, averageWeight, losesFast, supplementLabel, totalKcal, weekSummary } from '../lib/dagelijks'
 import { addDays, weekday } from '../lib/dates'
@@ -34,6 +34,9 @@ function DayFields({ date }: { date: ISODate }) {
   const day = days.find((d) => d.date === date)
   const [steps, setSteps] = useState(day?.steps?.toString() ?? '')
   const [weight, setWeight] = useState(inputNumber(day?.weight))
+  // Een antwoord op de vraag bovenaan komt ook hier binnen.
+  useEffect(() => setSteps(day?.steps?.toString() ?? ''), [day?.steps])
+  useEffect(() => setWeight(inputNumber(day?.weight)), [day?.weight])
   const average = averageWeight(days, date)
   const [eating, setEating] = useState(false)
   const kcal = totalKcal(day)

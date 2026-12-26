@@ -13,7 +13,7 @@ interface Option {
   run: () => unknown
 }
 
-/** Eén vraag tegelijk. Een antwoord is één tik en telt meteen mee op Vandaag. */
+/** Eén vraag tegelijk. Een antwoord is één tik en staat meteen ook in de dagkaart. */
 export function QuestionCard({ questions, session, onLog }: { questions: QuestionId[]; session?: Session; onLog: () => void }) {
   const { now, days, checks, settings, saveDay, saveCheck } = useStore()
   const id = questions[0]
@@ -23,7 +23,7 @@ export function QuestionCard({ questions, session, onLog }: { questions: Questio
     return (
       <section className="card question">
         <h2>{t('Je bent bij', 'You are all caught up')}</h2>
-        <p>{t(<>Later vandaag heb ik misschien nog een vraag. Een antwoord wijzigen kan bij <a href="#vandaag">Vandaag</a>.</>, <>I may have another question later today. You can change an answer under <a href="#vandaag">Today</a>.</>)}</p>
+        <p>{t('Later vandaag heb ik misschien nog een vraag. Je antwoorden pas je hieronder aan.', 'I may have another question later today. You can change your answers below.')}</p>
       </section>
     )
   }

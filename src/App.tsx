@@ -4,7 +4,6 @@ import { SafetySheet, WelcomeSheet } from './components/SafetySheet'
 import { SettingsSheet } from './components/SettingsSheet'
 import { formatDay } from './lib/dates'
 import { capitalize } from './lib/format'
-import { Home } from './screens/Home'
 import { Logboek } from './screens/Logboek'
 import { Plan } from './screens/Plan'
 import { Vandaag } from './screens/Vandaag'
@@ -13,7 +12,6 @@ import { useStore } from './store'
 import { t } from './lib/taal'
 
 const TABS: { id: string; label: string; icon: IconName; screen: () => React.JSX.Element }[] = [
-  { id: 'home', label: 'Home', icon: 'home', screen: Home },
   { id: 'vandaag', get label() { return t('Vandaag', 'Today') }, icon: 'sun', screen: Vandaag },
   { id: 'plan', label: 'Plan', icon: 'mountain', screen: Plan },
   { id: 'wedstrijden', get label() { return t('Wedstrijden', 'Races') }, icon: 'flag', screen: Wedstrijden },
@@ -41,7 +39,7 @@ export function App() {
       <header className="top">
         <div>
           <h1>{tab.label}</h1>
-          {(tab.id === 'home' || tab.id === 'vandaag') && <time dateTime={now}>{capitalize(formatDay(now))}</time>}
+          {tab.id === 'vandaag' && <time dateTime={now}>{capitalize(formatDay(now))}</time>}
         </div>
         <button className="quiet" onClick={() => setSheet('safety')}><Icon name="alert" /> {t('Klachten?', 'Issues?')}</button>
         <button className="icon-button" aria-label={t('Instellingen', 'Settings')} onClick={() => setSheet('settings')}><Icon name="gear" /></button>

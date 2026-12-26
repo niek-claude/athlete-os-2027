@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
+import { DecisionCard } from '../components/DecisionCard'
+import { InstallHint } from '../components/InstallHint'
+import { QuestionCard } from '../components/QuestionCard'
+import { ScoreCard } from '../components/ScoreCard'
+import { TrendCards } from '../components/TrendCards'
 import { DailyCard } from '../components/DailyCard'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
@@ -10,13 +15,16 @@ import { foodTips } from '../data/voeding'
 import { advise, disclaimer } from '../lib/advies'
 import { addDays, daysBetween, formatDate, formatDay } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
-import { nextRace, nextSession, sessionsOn, weekOf } from '../lib/plan'
+import { nextRace, isDone, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
+import { tipForNow } from '../lib/tipvannu'
+import { findTrends } from '../lib/trends'
+import { openQuestions } from '../lib/vragen'
 import type { DayCheck, Session } from '../lib/types'
 import { useStore } from '../store'
 import { t } from '../lib/taal'
 
 export function Vandaag() {
-  const { now, plan, logs, checks, settings } = useStore()
+  const { now, hour, plan, logs, checks, days, settings } = useStore()
   const [logging, setLogging] = useState<{ session?: Session } | null>(null)
   const next = nextSession(plan, logs, now)
   const race = nextRace(plan.races, now)
@@ -26,10 +34,21 @@ export function Vandaag() {
   const week = plan.weeks[weekOf(now) - 1]
   const adjustment = week?.adjustment
   const weekLabel = now < PLAN_START ? t(`Aanloop naar week 1 op ${formatDate(PLAN_START)}`, `Run-up to week 1 on ${formatDate(PLAN_START)}`) : week ? t(`Week ${week.week} van 52`, `Week ${week.week} of 52`) : ''
+  const day = days.find((d) => d.date === now)
+  const open = planned.find((s) => !isDone(s, logs))
+  const questions = openQuestions({ now, hour, day, yesterday: days.find((d) => d.date === addDays(now, -1)), check, settings, trainingOpen: Boolean(open) })
+  const sweetTrend = findTrends({ days, logs, checks }, now, settings).some((x) => x.theme.id === 'snoep')
+  const tip = settings.tips && tipForNow(day, check, hour, settings, sweetTrend)
+  const decision = openDecision(settings, plan.races, now)
+  // Zolang de vragen over je lijf openstaan, staat de dagcheck er niet dubbel bij.
+  const asking = questions.some((q) => ['slaap', 'benen', 'pijn', 'ziek'].includes(q))
+  const checked = Boolean(check?.sleep && check.legs && check.pain && check.sick)
   const pause = next?.date === now && advice && advice.level !== 'gaan' ? advice : null
 
   return (
     <>
+      <InstallHint />
+      <QuestionCard questions={questions} session={open} onLog={() => setLogging({ session: open })} />
       <section className="hero">
         <Panorama />
         {next?.date === now ? (
@@ -55,6 +74,8 @@ export function Vandaag() {
       </section>
       <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> {t('Andere training loggen', 'Log another session')}</button>
 
+      {(advice || !asking) && <CheckCard key={`check-${now}-${checked}`} check={check} />}
+      {tip && <p className="tip"><strong>{t('Tip voor nu.', 'Tip for now.')}</strong> {tip}</p>}
       {adjustment && (
         <section className="card adjusted">
           <h2>{adjustment.reason === 'te-veel' ? t('Even wat lichter', 'A bit lighter for now') : t('Je schema past zich aan', 'Your plan is adjusting')}</h2>
@@ -62,7 +83,9 @@ export function Vandaag() {
           {week!.longKm < week!.originalKm && <p><strong>{t('Lange loop deze week', 'Long run this week')}: {formatKm(week!.longKm)} km</strong> {t('in plaats van', 'instead of')} {formatKm(week!.originalKm)} km.</p>}
         </section>
       )}
-      <CheckCard key={`check-${now}`} check={check} />
+      <TrendCards single />
+      {decision && <DecisionCard decision={decision} />}
+      <ScoreCard />
       <DailyCard key={`day-${now}`} />
       {race && (
         <a className="card countdown" href="#wedstrijden">

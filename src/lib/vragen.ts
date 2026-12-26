@@ -2,7 +2,7 @@ import { PROTEIN_MEALS } from './dagelijks'
 import { weekday } from './dates'
 import type { DayCheck, DayLog, ISODate, Settings } from './types'
 
-/** Vragen op Home, met het uur vanaf wanneer ze zin hebben. */
+/** Vragen op Vandaag, met het uur vanaf wanneer ze zin hebben. */
 export type QuestionId =
   | 'slaap' | 'benen' | 'pijn' | 'ziek' | 'gewicht' | 'supplementen'
   | 'stappen-gisteren' | 'snoep-gisteren'

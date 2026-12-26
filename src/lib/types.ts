@@ -144,7 +144,7 @@ export interface DayLog {
   weight?: number
   supplements?: string[]
   food?: string
-  /** Vragen op Home die je beantwoordde of oversloeg. */
+  /** Vragen op Vandaag die je beantwoordde of oversloeg. */
   answered?: string[]
   /** Vrije tekst uit het dagboek. */
   note?: string

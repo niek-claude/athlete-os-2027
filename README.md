@@ -45,9 +45,9 @@ Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
 | Regels voor te veel en te weinig | `src/lib/belasting.ts` |
 | Regels voor het advies | `src/lib/advies.ts` |
 
-## Home, vragen en score
+## Vragen en score
 
-Home stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts`). De weekscore (`src/lib/score.ts`) is het deel van je ingevulde doelen dat je haalde. Kcal, gewicht en gemiste trainingen tellen niet mee. Vandaag telt alleen mee wat al gelukt is.
+Vandaag stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts`). De weekscore (`src/lib/score.ts`) is het deel van je ingevulde doelen dat je haalde. Kcal, gewicht en gemiste trainingen tellen niet mee. Vandaag telt alleen mee wat al gelukt is.
 
 ## Taal
 

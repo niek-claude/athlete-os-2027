@@ -8,7 +8,7 @@ const now = '2027-03-03' // woensdag
 const ask = (over: object) => openQuestions({ now, hour: 7, settings: s, trainingOpen: false, ...over })
 const check = { date: now, sleep: 'goed' as const, legs: 'fris' as const, pain: 'nee' as const, sick: 'nee' as const }
 
-describe('vragen op Home', () => {
+describe('vragen op Vandaag', () => {
   it('begint de ochtend met de dagcheck en vraagt nog niet naar de avond', () => {
     expect(ask({})).toEqual(['slaap', 'benen', 'pijn', 'ziek', 'gewicht', 'supplementen'])
   })
