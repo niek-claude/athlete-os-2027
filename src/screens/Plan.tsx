@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DecisionList } from '../components/DecisionCard'
 import { Icon } from '../components/Icon'
+import { LongRunTips } from '../components/LongRunCard'
 import { YearChart } from '../components/YearChart'
 import { PLAN_START, RUN_UP_START } from '../data/schema'
 import { formatDate, formatDay, formatDayShort, formatShort } from '../lib/dates'
@@ -48,6 +49,7 @@ function Week({ week: w, open }: { week: PlanWeek; open: boolean }) {
       </summary>
       {w.adjustment && <p className="week-note">{w.adjustment.text}</p>}
       <SessionList sessions={allSessions(w)} />
+      <LongRunTips className="week-tips" sessions={w.sessions} />
     </details>
   )
 }

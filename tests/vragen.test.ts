@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { defaultSettings as s } from '../src/lib/backup'
+import { defaultSettings as s, parseBackup } from '../src/lib/backup'
 import { addDays } from '../src/lib/dates'
 import { weakest, weekScore } from '../src/lib/score'
-import { openQuestions } from '../src/lib/vragen'
+import { applyGood, goodOptions, openQuestions } from '../src/lib/vragen'
 
 const now = '2027-03-03' // woensdag
 const ask = (over: object) => openQuestions({ now, hour: 7, settings: s, trainingOpen: false, ...over })
@@ -52,5 +52,33 @@ describe('weekscore', () => {
   it('telt niet gefietst alleen als je dat zelf antwoordde', () => {
     expect(weekScore([{ date: '2027-03-01', water: 2500 }], [], now, s).goals.map((g) => g.id)).toEqual(['water'])
     expect(weekScore([{ date: '2027-03-01', answered: ['fiets-heen'] }], [], now, s).goals).toMatchObject([{ id: 'bike', done: 0, counted: 1 }])
+  })
+})
+
+describe('alles ging goed', () => {
+  it('biedt alleen vragen aan met een goed antwoord, geen metingen of dagboek', () => {
+    expect(goodOptions(['slaap', 'gewicht', 'training', 'stappen', 'snoep', 'morgen', 'dagboek']).map((x) => x.id)).toEqual(['slaap', 'snoep'])
+  })
+  it('vult precies in wat aangevinkt is en houdt wat er al stond', () => {
+    const r = applyGood(['slaap', 'supplementen', 'eiwit-lunch', 'fiets-terug'], { date: now, protein: ['ontbijt'], supplements: ['eigen'] }, s.supplements)
+    expect(r.check).toEqual({ sleep: 'goed' })
+    expect(r.today).toEqual({ supplements: ['eigen', 'vitamine-d', 'creatine', 'omega'], bikeBack: true, protein: ['ontbijt', 'lunch'] })
+    expect(r.yesterday).toEqual({})
+  })
+})
+
+describe('plan voor morgen', () => {
+  it('vraagt alleen in de avond voor een training, en niet bij pijn of ziekte', () => {
+    expect(ask({ hour: 18, check, trainingTomorrow: true })).toContain('morgen')
+    expect(ask({ hour: 17, check, trainingTomorrow: true })).not.toContain('morgen')
+    expect(ask({ hour: 20, check })).not.toContain('morgen')
+    expect(ask({ hour: 20, check: { ...check, pain: 'ja' }, trainingTomorrow: true })).not.toContain('morgen')
+    expect(ask({ hour: 20, check, trainingTomorrow: true, day: { date: now, tomorrow: { time: '07:30', backup: 'kort' } } })).not.toContain('morgen')
+  })
+  it('gaat mee in een back-up en weigert onzin', () => {
+    const read = (tomorrow: unknown) => parseBackup(JSON.stringify({ app: 'athlete-os-2027', version: 1, data: { logs: [], checks: [], days: [{ date: now, tomorrow }], settings: {} } })).days[0]!.tomorrow
+    expect(read({ time: '18:30', backup: 'wandelen' })).toEqual({ time: '18:30', backup: 'wandelen' })
+    expect(read({ time: '25:00', backup: 'wandelen' })).toBeUndefined()
+    expect(read({ time: '18:30', backup: 'x' })).toBeUndefined()
   })
 })

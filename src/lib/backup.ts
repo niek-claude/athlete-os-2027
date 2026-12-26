@@ -70,6 +70,7 @@ function readDay(v: unknown): DayLog {
     ...(typeof v.noSweets === 'boolean' && { noSweets: v.noSweets }),
     ...(Array.isArray(v.complaints) && { complaints: COMPLAINTS.map((c) => c.id).filter((id) => (v.complaints as unknown[]).includes(id)) }),
     ...(Array.isArray(v.answered) && { answered: v.answered.filter((x): x is string => typeof x === 'string').slice(0, 30) }),
+    ...(isObj(v.tomorrow) && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v.tomorrow.time)) && oneOf(v.tomorrow.backup, ['wandelen', 'kort', 'rust']) && { tomorrow: { time: String(v.tomorrow.time), backup: v.tomorrow.backup } }),
     ...(kcal.length > 0 && { kcal: Object.fromEntries(kcal) }),
     ...(Array.isArray(v.protein) && { protein: ids.filter((id) => (v.protein as unknown[]).includes(id)) }),
     ...(typeof v.food === 'string' && v.food && { food: v.food }),

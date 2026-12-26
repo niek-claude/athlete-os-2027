@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DECISIONS, WATER_SIZES } from '../src/data/schema'
 import { THEMES } from '../src/data/themas'
+import { longRunTips } from '../src/data/langeloop'
 import { foodTips } from '../src/data/voeding'
 import { advise, disclaimer, safety } from '../src/lib/advies'
 import { defaultSettings, readSettings } from '../src/lib/backup'
@@ -10,6 +11,7 @@ import { formatEuro, formatKm, formatWater, inputNumber, parseSteps } from '../s
 import { FEELINGS, SPORTS } from '../src/lib/logboek'
 import { allSessions, buildPlan } from '../src/lib/plan'
 import { setLang } from '../src/lib/taal'
+import { BACKUPS } from '../src/lib/vragen'
 import { buildReport, mentions } from '../src/lib/trends'
 
 const DUTCH = /\b(de|het|een|je|jouw|van|en|niet|geen|voor|naar|met|dan|bij|aan|dag|dagen|vandaag|loop|loopt|rustig|zwaar|eten|eiwit|stappen|kracht|gisteren|ja|nee|januari|maart|mei|maandag|zondag)\b/i
@@ -30,7 +32,7 @@ describe('Engels', () => {
       .flatMap((c) => [true, false].map((x) => advise({ date: now, ...c } as never, [], x, x)))
     const all = plans[0]!.weeks.flatMap(allSessions)
     const food = [[], ...all.map((s) => [s])].flatMap((s) => [foodTips(s, []), foodTips([], s)])
-    const found = texts([plans, advice, food, DECISIONS, WATER_SIZES, THEMES, MEALS, TRACKS, SPORTS, FEELINGS, safety(), disclaimer(), buildReport({ days: [{ date: now, water: 500, noSweets: false, steps: 100 }], logs, checks: [{ date: now, sick: 'ziek', pain: 'ja' }] }, plans[1]!, now)])
+    const found = texts([plans, advice, food, DECISIONS, WATER_SIZES, THEMES, MEALS, TRACKS, SPORTS, FEELINGS, safety(), disclaimer(), longRunTips('Mario'), BACKUPS, buildReport({ days: [{ date: now, water: 500, noSweets: false, steps: 100 }], logs, checks: [{ date: now, sick: 'ziek', pain: 'ja' }] }, plans[1]!, now)])
     expect(found.length).toBeGreaterThan(500)
     expect([...new Set(found.filter((x) => DUTCH.test(x)))]).toEqual([])
   })

@@ -7,19 +7,39 @@ import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 import { t } from '../lib/taal'
 
-export function WaterBar() {
+const RING = 2 * Math.PI * 17
+
+/** Klein knopje onderin: één tik is één glas, de ring loopt vol. */
+export function WaterButton() {
   const { now, days, settings, addWater } = useStore()
+  const water = days.find((d) => d.date === now)?.water ?? 0
+  const share = Math.min(1, water / settings.waterGoal)
+  return (
+    <button className="water-button" onClick={() => addWater(settings.glass)} aria-label={t(`${settings.glass} ml water erbij`, `Add ${settings.glass} ml of water`)}>
+      <span className="water-ring">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" />
+          <circle className="full" cx="20" cy="20" r="17" strokeDasharray={`${share * RING} ${RING}`} />
+        </svg>
+        <Icon name={share === 1 ? 'check' : 'drop'} />
+      </span>
+      <span key={water}>{formatWater(water)}</span>
+    </button>
+  )
+}
+
+/** Stand van vandaag in de dagkaart, met aanpassen en andere hoeveelheden. */
+export function WaterMeter() {
+  const { now, days, settings } = useStore()
   const [open, setOpen] = useState(false)
   const water = days.find((d) => d.date === now)?.water ?? 0
   return (
     <>
-      <section className="water" aria-label="Water">
-        <button className="water-state" onClick={() => setOpen(true)} aria-label={t(`Water: ${formatWater(water)} van ${formatWater(settings.waterGoal)}. Aanpassen`, `Water: ${formatWater(water)} of ${formatWater(settings.waterGoal)}. Change`)}>
-          <span><strong>{formatWater(water)}</strong> {t('van', 'of')} {formatWater(settings.waterGoal)} water</span>
-          <progress max={settings.waterGoal} value={Math.min(water, settings.waterGoal)} aria-hidden="true" />
-        </button>
-        <button className="primary" onClick={() => addWater(settings.glass)} aria-label={t(`${settings.glass} ml water erbij`, `Add ${settings.glass} ml of water`)}><Icon name="drop" /> +{settings.glass}</button>
-      </section>
+      <button className="meter water-state" onClick={() => setOpen(true)} aria-label={t(`Water: ${formatWater(water)} van ${formatWater(settings.waterGoal)}. Aanpassen`, `Water: ${formatWater(water)} of ${formatWater(settings.waterGoal)}. Change`)}>
+        <span><strong>{formatWater(water)}</strong> {t('van', 'of')} {formatWater(settings.waterGoal)} water</span>
+        <Icon name="plus" />
+        <progress max={settings.waterGoal} value={Math.min(water, settings.waterGoal)} aria-hidden="true" />
+      </button>
       {open && <WaterSheet water={water} onClose={() => setOpen(false)} />}
     </>
   )

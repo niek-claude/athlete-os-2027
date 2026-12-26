@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
 import { DecisionCard } from '../components/DecisionCard'
+import { LongRunTips } from '../components/LongRunCard'
 import { InstallHint } from '../components/InstallHint'
 import { QuestionCard } from '../components/QuestionCard'
 import { RewardsCard } from '../components/Badges'
@@ -10,7 +11,7 @@ import { DailyCard } from '../components/DailyCard'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
-import { WaterBar } from '../components/WaterBar'
+import { WaterButton } from '../components/WaterButton'
 import { PLAN_START } from '../data/schema'
 import { foodTips } from '../data/voeding'
 import { advise, disclaimer } from '../lib/advies'
@@ -19,7 +20,7 @@ import { capitalize, formatKm } from '../lib/format'
 import { nextRace, isDone, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
 import { tipForNow } from '../lib/tipvannu'
 import { findTrends } from '../lib/trends'
-import { openQuestions } from '../lib/vragen'
+import { BACKUPS, openQuestions } from '../lib/vragen'
 import type { DayCheck, Session } from '../lib/types'
 import { useStore } from '../store'
 import { t } from '../lib/taal'
@@ -37,7 +38,9 @@ export function Vandaag() {
   const weekLabel = now < PLAN_START ? t(`Aanloop naar week 1 op ${formatDate(PLAN_START)}`, `Run-up to week 1 on ${formatDate(PLAN_START)}`) : week ? t(`Week ${week.week} van 52`, `Week ${week.week} of 52`) : ''
   const day = days.find((d) => d.date === now)
   const open = planned.find((s) => !isDone(s, logs))
-  const questions = openQuestions({ now, hour, day, yesterday: days.find((d) => d.date === addDays(now, -1)), check, settings, trainingOpen: Boolean(open) })
+  const tomorrow = sessionsOn(plan, addDays(now, 1))
+  const agreed = days.find((d) => d.date === addDays(now, -1))?.tomorrow
+  const questions = openQuestions({ now, hour, day, yesterday: days.find((d) => d.date === addDays(now, -1)), check, settings, trainingOpen: Boolean(open), trainingTomorrow: tomorrow.length > 0 })
   const sweetTrend = findTrends({ days, logs, checks }, now, settings).some((x) => x.theme.id === 'snoep')
   const tip = settings.tips && tipForNow(day, check, hour, settings, sweetTrend)
   const decision = openDecision(settings, plan.races, now)
@@ -58,6 +61,7 @@ export function Vandaag() {
             <p className="bib-number">{next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : t('Kracht', 'Strength')}</p>
             <h2>{next.title}</h2>
             <p>{next.detail}</p>
+            {agreed && !pause && <p className="bib-plan"><strong>{t(`Je plan: ${agreed.time} uur.`, `Your plan: ${agreed.time}.`)}</strong> {t('Lukt het niet?', 'Not working out?')} {BACKUPS.find((x) => x.id === agreed.backup)!.label}.</p>}
             {pause && <p className="bib-advice"><strong>{pause.title}.</strong> {pause.text}</p>}
             <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> {t('Log deze training', 'Log this session')}</button>
             <p className="bib-foot">{weekLabel}</p>
@@ -75,6 +79,7 @@ export function Vandaag() {
       </section>
       <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> {t('Andere training loggen', 'Log another session')}</button>
 
+      <LongRunTips className="card" sessions={[...planned, ...tomorrow]} />
       {(advice || !asking) && <CheckCard key={`check-${now}-${checked}`} check={check} />}
       {tip && <p className="tip"><strong>{t('Tip voor nu.', 'Tip for now.')}</strong> {tip}</p>}
       {adjustment && (
@@ -96,7 +101,7 @@ export function Vandaag() {
         </a>
       )}
       <FoodCard key={`food-${now}`} />
-      {settings.track.water && <WaterBar />}
+      {settings.track.water && <WaterButton />}
       {logging && <LogSheet session={logging.session} onClose={() => setLogging(null)} />}
     </>
   )

@@ -2,10 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { MEALS, WEIGHT, supplementLabel } from '../lib/dagelijks'
 import { addDays } from '../lib/dates'
 import { parseNumber, parseSteps } from '../lib/format'
-import type { DayCheck, DayLog, MealId, Session } from '../lib/types'
-import type { QuestionId } from '../lib/vragen'
+import { sessionsOn } from '../lib/plan'
+import type { BackupPlan, DayCheck, DayLog, MealId, Session, TrainingPlan } from '../lib/types'
+import { BACKUPS, applyGood, goodOptions, type QuestionId } from '../lib/vragen'
 import { useStore } from '../store'
 import { Check } from './Check'
+import { Choice } from './Choice'
+import { Icon } from './Icon'
 import { t } from '../lib/taal'
 
 interface Option {
@@ -15,7 +18,11 @@ interface Option {
 
 /** Eén vraag tegelijk. Een antwoord is één tik en staat meteen ook in de dagkaart. */
 export function QuestionCard({ questions, session, onLog }: { questions: QuestionId[]; session?: Session; onLog: () => void }) {
-  const { now, days, checks, settings, saveDay, saveCheck } = useStore()
+  const { now, plan, days, checks, settings, saveDay, saveCheck, toast } = useStore()
+  const [bulk, setBulk] = useState(false)
+  const tomorrow = sessionsOn(plan, addDays(now, 1))[0]
+  const lastTime = days.filter((d) => d.tomorrow).sort((a, b) => b.date.localeCompare(a.date))[0]?.tomorrow?.time ?? ''
+  const good = goodOptions(questions)
   const id = questions[0]
   const day = days.find((d) => d.date === now)
   const check = checks.find((c) => c.date === now)
@@ -59,7 +66,22 @@ export function QuestionCard({ questions, session, onLog }: { questions: Questio
     training: { title: t(`Heb je je training gedaan? ${session?.title ?? ''}`, `Did you do your session? ${session?.title ?? ''}`), options: [{ label: t('Ja, log hem', 'Yes, log it'), run: onLog }, { label: t('Vandaag niet', 'Not today'), run: () => save() }] },
     stappen: { title: t('Hoeveel stappen zette je vandaag?', 'How many steps did you take today?'), body: <NumberAnswer label={t('Stappen vandaag', 'Steps today')} mode="numeric" parse={parseSteps} hint={t('Vul je stappen in als getal.', 'Enter your steps as a number.')} paste onSave={(n) => save({ steps: n })} /> },
     snoep: { title: t('Heb je vandaag gesnoept?', 'Did you have sweets today?'), options: [{ label: t('Nee', 'No'), run: () => save({ noSweets: true }) }, { label: t('Ja', 'Yes'), run: () => save({ noSweets: false }) }] },
+    morgen: { title: t(`Hoe laat train je morgen? ${tomorrow?.title ?? ''}`, `When will you train tomorrow? ${tomorrow?.title ?? ''}`), body: <PlanAnswer last={lastTime} onSave={(plan) => save({ tomorrow: plan })} /> },
     dagboek: { title: t('Hoe was je dag?', 'How was your day?'), body: <TextAnswer onSave={(note) => save({ note })} /> },
+  }
+  if (bulk) {
+    const saveGood = async (ids: QuestionId[]) => {
+      const { check: c, today, yesterday } = applyGood(ids, day, settings.supplements)
+      const results = [
+        Object.keys(c).length === 0 || (await setCheck(c)),
+        Object.keys(today).length === 0 || (await saveDay(today)),
+        Object.keys(yesterday).length === 0 || (await saveYesterday(yesterday)),
+      ]
+      if (!results.every(Boolean)) return
+      setBulk(false)
+      toast(t('Opgeslagen.', 'Saved.'))
+    }
+    return <GoodAnswers options={good} onSave={saveGood} onCancel={() => setBulk(false)} />
   }
   const { title, options, body } = view[id]
   return (
@@ -68,7 +90,10 @@ export function QuestionCard({ questions, session, onLog }: { questions: Questio
       <h2 aria-live="polite">{title}</h2>
       {options && <div className="options">{options.map((o) => <button key={o.label} onClick={o.run}>{o.label}</button>)}</div>}
       {body}
-      <button className="quiet" onClick={() => save()}>{t('Sla over', 'Skip')}</button>
+      <div className="question-foot">
+        <button className="quiet" onClick={() => save()}>{t('Sla over', 'Skip')}</button>
+        {good.length > 1 && <button className="quiet" onClick={() => setBulk(true)}><Icon name="check" /> {t('Alles ging goed', 'All went well')}</button>}
+      </div>
     </section>
   )
 }
@@ -120,6 +145,38 @@ function TextAnswer({ onSave }: { onSave: (t: string) => unknown }) {
     <>
       <label className="field"><span className="sr">{t('Dagboek', 'Diary')}</span><textarea rows={3} placeholder={t('Wat ging goed, wat kan beter?', 'What went well, what could be better?')} value={text} onChange={(e) => setText(e.target.value)} /></label>
       <button className="primary" disabled={!text.trim()} onClick={() => onSave(text.trim())}>{t('Opslaan', 'Save')}</button>
+    </>
+  )
+}
+
+/** Alles staat aan; je vinkt uit wat anders was. Die vraag krijg je daarna gewoon. */
+function GoodAnswers({ options, onSave, onCancel }: { options: { id: QuestionId; label: string }[]; onSave: (ids: QuestionId[]) => unknown; onCancel: () => void }) {
+  const [off, setOff] = useState<QuestionId[]>([])
+  const ids = options.map((o) => o.id).filter((id) => !off.includes(id))
+  return (
+    <section className="card question">
+      <h2>{t('Alles ging goed', 'All went well')}</h2>
+      <p>{t('Was iets anders? Tik het uit, dan vraag ik er zo nog naar.', 'Was something different? Tap it off and I will ask about it next.')}</p>
+      <div className="complaints">
+        {options.map((o) => <Check key={o.id} label={o.label} checked={!off.includes(o.id)} onChange={(on) => setOff(on ? off.filter((x) => x !== o.id) : [...off, o.id])} />)}
+      </div>
+      <div className="options">
+        <button onClick={onCancel}>{t('Terug', 'Back')}</button>
+        <button className="primary" disabled={!ids.length} onClick={() => onSave(ids)}>{t('Opslaan', 'Save')}</button>
+      </div>
+    </section>
+  )
+}
+
+function PlanAnswer({ last, onSave }: { last: string; onSave: (p: TrainingPlan) => unknown }) {
+  const { toast } = useStore()
+  const [time, setTime] = useState(last)
+  const [backup, setBackup] = useState<BackupPlan>('wandelen')
+  return (
+    <>
+      <label className="field">{t('Tijd', 'Time')}<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+      <Choice label={t('Lukt het niet, dan', 'If it does not work out')} options={BACKUPS} value={backup} onChange={setBackup} />
+      <button className="primary" onClick={() => (time ? onSave({ time, backup }) : toast(t('Kies eerst een tijd.', 'Choose a time first.')))}>{t('Opslaan', 'Save')}</button>
     </>
   )
 }

@@ -10,6 +10,7 @@ import { Check } from './Check'
 import { Choice } from './Choice'
 import { FoodSheet } from './FoodSheet'
 import { Icon } from './Icon'
+import { WaterMeter } from './WaterButton'
 import { num, t } from '../lib/taal'
 
 export function DailyCard() {
@@ -18,15 +19,36 @@ export function DailyCard() {
   const { averageSteps, rides } = weekSummary(days, now)
   const date = which === 'vandaag' ? now : addDays(now, -1)
   return (
-    <section className="card">
-      <h2>{t('Elke dag', 'Every day')}</h2>
+    <details className="card daily-card">
+      <summary>
+        <h2>{t('Elke dag', 'Every day')}</h2>
+        <DaySummary />
+      </summary>
       <Choice label={t('Dag', 'Day')} options={[{ id: 'gisteren', label: t('Gisteren', 'Yesterday') }, { id: 'vandaag', label: t('Vandaag', 'Today') }]} value={which} onChange={setWhich} />
       <DayFields key={date} date={date} />
       {(track.steps || track.bike) && (
         <p className="muted">{t('Deze week', 'This week:')} {[track.steps && averageSteps !== null && t(`gemiddeld ${num(averageSteps)} stappen`, `an average of ${num(averageSteps)} steps`), track.bike && t(`${rides} ${rides === 1 ? 'rit' : 'ritten'} op de fiets`, `${rides} bike ${rides === 1 ? 'ride' : 'rides'}`)].filter(Boolean).join(t(' en ', ' and ')) || t('nog niets ingevuld', 'nothing filled in yet')}.</p>
       )}
-    </section>
+    </details>
   )
+}
+
+/** Je dag in het kort, zichtbaar als de kaart dicht is. */
+function DaySummary() {
+  const { now, days, settings } = useStore()
+  const { track } = settings
+  const day = days.find((d) => d.date === now)
+  const of = (n: number, total: number) => `${n}/${total}`
+  const rows: [boolean, string, string][] = [
+    [track.weight, t('Gewicht', 'Weight'), day?.weight ? `${formatKm(day.weight)} kg` : '-'],
+    [track.supplements && settings.supplements.length > 0, t('Supplementen', 'Supplements'), of(settings.supplements.filter((x) => day?.supplements?.includes(x.id)).length, settings.supplements.length)],
+    [track.water, t('Water', 'Water'), formatWater(day?.water ?? 0)],
+    [track.kcal, t('Voeding', 'Food'), `${num(totalKcal(day) ?? 0)} kcal`],
+    [track.protein, t('Eiwit', 'Protein'), of(day?.protein?.length ?? 0, PROTEIN_MEALS.length)],
+    [track.steps, t('Stappen', 'Steps'), day?.steps === undefined ? '-' : num(day.steps)],
+    [track.sweets, t('Snoepen', 'Sweets'), day?.noSweets === undefined ? '-' : day.noSweets ? t('Nee', 'No') : t('Ja', 'Yes')],
+  ]
+  return <span className="day-summary">{rows.filter(([on]) => on).map(([, label, value]) => <span key={label}><span className="muted">{label}</span> <b>{value}</b></span>)}</span>
 }
 
 function DayFields({ date }: { date: ISODate }) {
@@ -95,7 +117,7 @@ function DayFields({ date }: { date: ISODate }) {
         <legend>{t('Fietsen', 'Cycling')}</legend>
         <Check label={t('Heen op de fiets', 'Cycled to work')} checked={day?.bikeTo ?? false} onChange={(bikeTo) => saveDay({ bikeTo }, date)} />
       </fieldset>}
-      {(food || bike || (track.water && date !== now)) && <h3 className="day-part">{t('Overdag', 'Daytime')}</h3>}
+      {(food || bike || track.water) && <h3 className="day-part">{t('Overdag', 'Daytime')}</h3>}
       {food && <div>
         <h4>{t('Voeding', 'Food')}</h4>
         {track.kcal && <button className="meter" onClick={() => setEating(true)}>
@@ -109,6 +131,7 @@ function DayFields({ date }: { date: ISODate }) {
         </fieldset>}
         {long && <p className="note">{t(`Lange loop op deze dag. Eet gerust meer dan ${num(settings.kcalGoal)} kcal, je lijf heeft het nodig.`, `Long run on this day. Feel free to eat more than ${num(settings.kcalGoal)} kcal, your body needs it.`)}</p>}
       </div>}
+      {track.water && date === now && <WaterMeter />}
       {track.water && date !== now && <p className="muted">{t(`Water: ${formatWater(day?.water ?? 0)} van ${formatWater(settings.waterGoal)}.`, `Water: ${formatWater(day?.water ?? 0)} of ${formatWater(settings.waterGoal)}.`)}</p>}
       {bike && <fieldset className="checks-row">
         <legend>{t('Fietsen', 'Cycling')}</legend>

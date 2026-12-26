@@ -125,6 +125,14 @@ export type BuildPace = 'voorzichtig' | 'normaal'
 export type MealId = 'ontbijt' | 'lunch' | 'avondeten' | 'tussendoor'
 
 /** Dagelijkse gewoontes, los van de trainingen. */
+export type BackupPlan = 'wandelen' | 'kort' | 'rust'
+export interface TrainingPlan {
+  /** Tijd als UU:MM. */
+  time: string
+  /** Wat je doet als het niet lukt. */
+  backup: BackupPlan
+}
+
 export interface DayLog {
   date: ISODate
   steps?: number
@@ -144,6 +152,8 @@ export interface DayLog {
   weight?: number
   supplements?: string[]
   food?: string
+  /** Je afspraak voor de training van morgen. */
+  tomorrow?: TrainingPlan
   /** Vragen op Vandaag die je beantwoordde of oversloeg. */
   answered?: string[]
   /** Vrije tekst uit het dagboek. */
