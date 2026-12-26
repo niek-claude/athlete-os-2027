@@ -93,7 +93,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <Section title="Doelen per dag">
         <div className="row">
           <NumberField label="Stappen" unit="per dag" value={settings.stepGoal} {...LIMITS.stepGoal} onSave={(stepGoal) => saveSettings({ stepGoal })} />
-          <NumberField label="Calorieën" unit="kcal" value={settings.kcalGoal} {...LIMITS.kcalGoal} onSave={(kcalGoal) => saveSettings({ kcalGoal })} />
+          <NumberField label="Voeding" unit="kcal" value={settings.kcalGoal} {...LIMITS.kcalGoal} onSave={(kcalGoal) => saveSettings({ kcalGoal })} />
         </div>
         <div className="row">
           <NumberField label="Water" unit="ml" value={settings.waterGoal} {...LIMITS.waterGoal} onSave={(waterGoal) => saveSettings({ waterGoal })} />
@@ -102,7 +102,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </Section>
 
       <Section title="Wat je bijhoudt">
-        {TRACKS.map((t) => <Toggle key={t.id} label={t.label} checked={track[t.id]} onChange={(on) => saveSettings({ track: { ...track, [t.id]: on } })} />)}
+        <Toggle label="Voeding (kcal en eiwit)" checked={track.kcal || track.protein} onChange={(on) => saveSettings({ track: { ...track, kcal: on, protein: on } })} />
+        {TRACKS.filter((t) => t.id !== 'kcal' && t.id !== 'protein').map((t) => <Toggle key={t.id} label={t.label} checked={track[t.id]} onChange={(on) => saveSettings({ track: { ...track, [t.id]: on } })} />)}
         <p className="muted">Uitzetten verbergt het onderdeel. Wat je al invulde blijft bewaard.</p>
       </Section>
 

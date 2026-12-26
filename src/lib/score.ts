@@ -30,7 +30,7 @@ type Rule = (d: DayLog, s: ScoreSettings, unwell: boolean) => boolean | null
 const GOALS: { id: TrackId; label: string; rule: Rule }[] = [
   { id: 'water', label: 'Water', rule: (d, s) => (d.water === undefined ? null : d.water >= s.waterGoal) },
   { id: 'steps', label: 'Stappen', rule: (d, s, unwell) => (d.steps === undefined ? null : d.steps >= s.stepGoal || (unwell ? null : false)) },
-  { id: 'protein', label: 'Eiwit', rule: (d) => (d.protein === undefined ? null : PROTEIN_MEALS.every((m) => d.protein!.includes(m.id))) },
+  { id: 'protein', label: 'Voeding', rule: (d) => (d.protein === undefined ? null : PROTEIN_MEALS.every((m) => d.protein!.includes(m.id))) },
   { id: 'supplements', label: 'Supplementen', rule: (d, s) => (d.supplements === undefined || !s.supplements.length ? null : s.supplements.every((x) => d.supplements!.includes(x.id))) },
   { id: 'sweets', label: 'Niet snoepen', rule: (d) => d.noSweets ?? null },
   {

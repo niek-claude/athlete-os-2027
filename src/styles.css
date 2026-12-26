@@ -171,7 +171,6 @@ body:has(.water) .toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .week-grid b, .week-grid i { display: grid; place-items: center; width: 22px; height: 22px; margin: auto; border-radius: 6px; border: 1.5px solid var(--control); }
 .week-grid b { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .week-grid b .icon { width: 16px; height: 16px; stroke-width: 3; }
-.week-grid .kcal { font-size: .75rem; }
 
 .weight { display: grid; gap: 8px; }
 .weight h2 { margin-bottom: 4px; }
@@ -300,3 +299,4 @@ details:not(.weeks details) summary { min-height: 44px; display: flex; align-ite
   .sheet[open] { animation: up .2s ease-out; }
   @keyframes up { from { transform: translateY(24px); opacity: 0; } }
 }
+.week-grid td small { display: block; font-size: .68rem; line-height: 1.2; color: var(--muted); }

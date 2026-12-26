@@ -27,7 +27,7 @@ export function ScoreCard() {
       )}
       {trainings > 0 && <p><strong>{trainings} {trainings === 1 ? 'training' : 'trainingen'}</strong> gedaan deze week.</p>}
       {focus && <p className="note">Hier win je het meest: {focus.label.toLowerCase()}.</p>}
-      <small className="muted">Alleen wat je invult telt. Kcal, gewicht en gemiste trainingen tellen niet mee.</small>
+      <small className="muted">Alleen wat je invult telt. Voeding is gehaald met eiwit bij elke maaltijd. Kcal, gewicht en gemiste trainingen tellen niet mee.</small>
     </section>
   )
 }

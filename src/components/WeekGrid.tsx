@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { Icon } from './Icon'
 
 const ROWS: { key: Exclude<keyof DayStatus, 'date' | 'kcal'>; label: string; track: TrackId }[] = [
-  { key: 'protein', label: 'Eiwit', track: 'protein' },
+  { key: 'protein', label: 'Voeding', track: 'protein' },
   { key: 'steps', label: 'Stappen', track: 'steps' },
   { key: 'bike', label: 'Fietsen', track: 'bike' },
   { key: 'water', label: 'Water', track: 'water' },
@@ -23,11 +23,10 @@ export function WeekGrid() {
         <tr><td />{DAY_NAMES.map((d, i) => <th key={d} scope="col" aria-label={d} className={week[i]!.date === now ? 'now' : undefined}>{d.slice(0, 2)}</th>)}</tr>
       </thead>
       <tbody>
-        {settings.track.kcal && <tr><th scope="row">Kcal</th>{week.map((d) => <td key={d.date} className="kcal">{d.kcal ?? ''}</td>)}</tr>}
-        {ROWS.filter((r) => settings.track[r.track]).map((r) => (
+        {ROWS.filter((r) => settings.track[r.track] || (r.key === 'protein' && settings.track.kcal)).map((r) => (
           <tr key={r.key}>
             <th scope="row">{r.label}</th>
-            {week.map((d) => <td key={d.date}>{d[r.key] ? <b><Icon name="check" /><span className="sr">gelukt</span></b> : d[r.key] === null ? null : <i />}</td>)}
+            {week.map((d) => <td key={d.date}>{d[r.key] ? <b><Icon name="check" /><span className="sr">gelukt</span></b> : d[r.key] === null ? null : <i />}{r.key === 'protein' && settings.track.kcal && d.kcal !== null && <small>{d.kcal}<span className="sr"> kcal</span></small>}</td>)}
           </tr>
         ))}
       </tbody>
