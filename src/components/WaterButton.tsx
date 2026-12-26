@@ -8,7 +8,7 @@ import { Sheet } from './Sheet'
 import { t } from '../lib/taal'
 
 /** Zo lang blijft de knop om een tik te herstellen staan. */
-const UNDO_MS = 15000
+const UNDO_MS = 10000
 const RING = 2 * Math.PI * 17
 
 /** Klein knopje onderin: één tik is één glas, de ring loopt vol. */
