@@ -33,6 +33,8 @@ export interface Plan {
 type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers' | 'lighterWeeks' | 'strengthWith' | 'dynamic' | 'build'>
 
 const LOOKBACK = 4
+/** Een wedstrijd is een grote sprong vanaf dit deel van je langste loop. 28 km is genoeg basis voor een marathon. */
+const BIG_JUMP = 1.52
 const halfDown = (n: number) => Math.floor(n * 2 + 1e-9) / 2
 /** Normaal hoogstens 15% erbij, met minimaal 1 en maximaal 2 km. */
 export const nextStep = (km: number, build: BuildPace = 'normaal') => halfDown(km + Math.min(BUILD[build].maxStep, Math.max(1, km * BUILD[build].step)))
@@ -158,7 +160,7 @@ function simulate({ days, raceEdits, answers, lighterWeeks, strengthWith, build 
     const w: PlanWeek = {
       week, start, end: addDays(start, 6), longKm: km, originalKm: km, races: weekRaces, strength: [],
       sessions: weekSessions(week, buildWeek, km, easy, weekRaces, running, days),
-      bigJump: week > 1 && weekRaces.length > 0 && km > recentBest * 1.45 && km - recentBest > 2,
+      bigJump: week > 1 && weekRaces.length > 0 && km > recentBest * BIG_JUMP && km - recentBest > 2,
     }
     const reduced = (!weekRaces.length && km < base) || easy < normal
     if (reduced && light) w.adjustment = { reason: 'te-veel', text: light === 'zelf' ? t('Je koos zelf voor een lichtere week. Goed dat je luistert naar je lijf.', 'You chose a lighter week yourself. Good that you listen to your body.') : overText(light, loads.at(-1)!, planned.at(-1)!) }

@@ -1,6 +1,7 @@
 import { DECISIONS, GLASS_DEFAULT, KCAL_DEFAULT, LIMITS, MAX_SUPPLEMENTS, PLAN_START, STEP_DEFAULT, WATER_DEFAULT, WEEKS } from '../data/schema'
 import { COMPLAINTS, TREND_DEFAULT } from '../data/themas'
 import { RACES } from '../data/wedstrijden'
+import { BADGE_IDS } from './badges'
 import { DEFAULT_SUPPLEMENTS, MEALS, TRACKS, WEIGHT, normalizeDay } from './dagelijks'
 import { isISODate } from './dates'
 import { FEELINGS, SPORTS } from './logboek'
@@ -13,7 +14,7 @@ const VERSION = 1
 export const MAX_KCAL = 10_000
 export const MAX_WATER = 10_000
 
-export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, stepGoal: STEP_DEFAULT, glass: GLASS_DEFAULT, supplements: DEFAULT_SUPPLEMENTS, bikeDays: [0, 1, 2, 3, 4], strengthWith: 'Mario',
+export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, badges: {}, stepGoal: STEP_DEFAULT, glass: GLASS_DEFAULT, supplements: DEFAULT_SUPPLEMENTS, bikeDays: [0, 1, 2, 3, 4], strengthWith: 'Mario',
   track: Object.fromEntries(TRACKS.map((t) => [t.id, true])) as Settings['track'], dynamic: true, build: 'normaal', tips: true, trendMin: TREND_DEFAULT,
   answers: {}, theme: 'systeem', lang: 'nl', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
 
@@ -103,6 +104,7 @@ export function readSettings(v: unknown): Settings {
   if (oneOf(v.theme, ['systeem', 'licht', 'donker'])) s.theme = v.theme
   s.welcomed = v.welcomed === true
   if (Array.isArray(v.lighterWeeks)) s.lighterWeeks = [...new Set(v.lighterWeeks as number[])].filter((w) => Number.isInteger(w) && w >= 1 && w <= WEEKS)
+  if (isObj(v.badges)) for (const id of BADGE_IDS) if (isISODate(v.badges[id])) s.badges[id] = v.badges[id]
   if (isObj(v.snoozed)) for (const { id } of COMPLAINTS) if (isISODate(v.snoozed[id])) s.snoozed[id] = v.snoozed[id]
   for (const key of ['stepGoal', 'waterGoal', 'glass', 'kcalGoal'] as const) {
     const n = v[key]

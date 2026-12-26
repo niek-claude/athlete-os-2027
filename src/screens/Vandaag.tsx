@@ -3,6 +3,7 @@ import { Choice } from '../components/Choice'
 import { DecisionCard } from '../components/DecisionCard'
 import { InstallHint } from '../components/InstallHint'
 import { QuestionCard } from '../components/QuestionCard'
+import { RewardsCard } from '../components/Badges'
 import { ScoreCard } from '../components/ScoreCard'
 import { TrendCards } from '../components/TrendCards'
 import { DailyCard } from '../components/DailyCard'
@@ -86,6 +87,7 @@ export function Vandaag() {
       <TrendCards single />
       {decision && <DecisionCard decision={decision} />}
       <ScoreCard />
+      <RewardsCard />
       <DailyCard key={`day-${now}`} />
       {race && (
         <a className="card countdown" href="#wedstrijden">

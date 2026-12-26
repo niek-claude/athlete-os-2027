@@ -68,12 +68,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<{ text: string } | null>(null)
   // Altijd de laatste stand, ook als je sneller tikt dan het scherm bijwerkt.
   const latestDays = useRef<DayLog[]>([])
+  const latestSettings = useRef<Settings | null>(null)
   const { now, hour } = useClock()
   useTheme(data?.settings.theme ?? 'systeem')
 
   useEffect(() => {
     db.loadAll().then((d) => {
       latestDays.current = d.days
+      latestSettings.current = d.settings
       setData(d)
     }, () => setError(true))
     // Vraag de browser om de gegevens niet zelf op te ruimen.
@@ -131,12 +133,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveDay: (change, date = now) => updateDay(date, () => change),
     addWater: (ml) => updateDay(now, (day) => ({ water: Math.min(MAX_WATER, Math.max(0, (day.water ?? 0) + ml)) })),
     saveSettings: (change) => {
-      const next = { ...data.settings, ...change }
-      return save(db.putSettings(next), (d) => ({ ...d, settings: next }))
+      const before = latestSettings.current!
+      const next = { ...before, ...change }
+      latestSettings.current = next
+      return save(db.putSettings(next), (d) => ({ ...d, settings: next })).then((ok) => {
+        if (!ok && latestSettings.current === next) latestSettings.current = before
+        return ok
+      })
     },
     importData: (d) =>
       save(db.replaceAll(d), () => {
         latestDays.current = d.days
+        latestSettings.current = d.settings
         return d
       }),
   }

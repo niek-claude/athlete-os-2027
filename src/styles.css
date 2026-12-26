@@ -224,6 +224,23 @@ body:has(.water) .toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .score dl > div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }
 .score dd { font-weight: 600; }
 
+.medal { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; border: 2px dashed var(--control); color: var(--muted); }
+.medal .icon { width: 26px; height: 26px; }
+.medal.earned { border: 0; color: #2b1531; background: #ffb27d; box-shadow: inset 0 0 0 4px rgb(255 255 255 / .45); }
+.medal.earned.mijlpaal { background: #ff7a4d; }
+.medal.earned.slim { background: #d9b3de; }
+.medals { display: flex; gap: 8px; }
+.next-badge { display: grid; gap: 8px; }
+.badge-group { display: grid; gap: 10px; }
+.badge-group li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.party { position: fixed; inset: calc(10px + env(safe-area-inset-top)) 12px auto; z-index: 5; display: grid; justify-items: center; pointer-events: none; }
+.party > div { display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 10px 18px 10px 10px; border-radius: 40px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 28px rgb(43 21 49 / .28); animation: party-in .35s ease-out; }
+.party small { display: block; color: var(--muted); }
+.party .medal { animation: medal-pop .6s .15s ease-out both; }
+@keyframes party-in { from { transform: translateY(-24px); opacity: 0; } }
+@keyframes medal-pop { 0% { transform: scale(.4) rotate(-25deg); } 60% { transform: scale(1.15) rotate(6deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .party > div, .party .medal { animation: none; } }
+
 /* Het jaar als berglandschap */
 .year { display: grid; gap: 12px; }
 .year-plot { position: relative; margin: 0 -16px; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Celebrate } from './components/Celebrate'
 import { Icon, type IconName } from './components/Icon'
 import { SafetySheet, WelcomeSheet } from './components/SafetySheet'
 import { SettingsSheet } from './components/SettingsSheet'
@@ -45,6 +46,7 @@ export function App() {
         <button className="icon-button" aria-label={t('Instellingen', 'Settings')} onClick={() => setSheet('settings')}><Icon name="gear" /></button>
       </header>
       <main><Screen /></main>
+      <Celebrate />
       <nav className="tabs" aria-label={t('Hoofdmenu', 'Main menu')}>
         {TABS.map((t) => (
           <a key={t.id} href={`#${t.id}`} aria-current={t.id === tab.id ? 'page' : undefined}>

@@ -49,6 +49,10 @@ Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
 
 Vandaag stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts`). De weekscore (`src/lib/score.ts`) is het deel van je ingevulde doelen dat je haalde. Kcal, gewicht en gemiste trainingen tellen niet mee. Vandaag telt alleen mee wat al gelukt is.
 
+## Badges en weekreeks
+
+Badges staan in `src/lib/badges.ts`. Een week telt voor je reeks bij 4 ingevulde dagen. Een week met pijn of ziekte breekt hem niet. Afstandsbadges tellen alleen lopen die bij je schema passen, en er zijn geen badges voor gewicht of kcal.
+
 ## Taal
 
 Nederlands of Engels kies je bovenaan *Instellingen*. In de code staat elke tekst in beide talen naast elkaar: `t('Opslaan', 'Save')` (`src/lib/taal.ts`). Vaste lijsten gebruiken een getter, zodat ze meewisselen.

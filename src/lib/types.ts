@@ -165,6 +165,8 @@ export interface Settings {
   waterGoal: number
   /** Weken die je zelf lichter maakte. */
   lighterWeeks: number[]
+  /** Gehaalde badges met hun datum. */
+  badges: Record<string, ISODate>
   /** Trends die je wegtikte, met de datum waarop ze terug mogen komen. */
   snoozed: Record<string, ISODate>
   /** Stappendoel per dag. */
