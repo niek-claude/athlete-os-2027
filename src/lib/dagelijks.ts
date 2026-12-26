@@ -1,6 +1,5 @@
-import { STEP_GOAL } from '../data/schema'
 import { addDays, weekday } from './dates'
-import type { DayLog, ISODate, MealId, Settings, SupplementId } from './types'
+import type { DayLog, ISODate, MealId, Settings, Supplement, TrackId } from './types'
 
 export const MEALS: { id: MealId; label: string }[] = [
   { id: 'ontbijt', label: 'Ontbijt' },
@@ -11,10 +10,20 @@ export const MEALS: { id: MealId; label: string }[] = [
 /** Bij deze maaltijden houd je eiwit bij. */
 export const PROTEIN_MEALS = MEALS.filter((m) => m.id !== 'tussendoor')
 
-export const SUPPLEMENTS: { id: SupplementId; label: string }[] = [
+export const DEFAULT_SUPPLEMENTS: Supplement[] = [
   { id: 'vitamine-d', label: 'Vitamine D' },
   { id: 'creatine', label: 'Creatine' },
   { id: 'omega', label: 'Omega' },
+]
+export const TRACKS: { id: TrackId; label: string }[] = [
+  { id: 'water', label: 'Water' },
+  { id: 'steps', label: 'Stappen' },
+  { id: 'kcal', label: 'Calorieën' },
+  { id: 'protein', label: 'Eiwit per maaltijd' },
+  { id: 'supplements', label: 'Supplementen' },
+  { id: 'weight', label: 'Gewicht' },
+  { id: 'bike', label: 'Fietsen naar werk' },
+  { id: 'sweets', label: 'Niet snoepen' },
 ]
 export const WEIGHT = { min: 30, max: 250 }
 
@@ -60,14 +69,15 @@ export interface DayStatus {
   kcal: number | null
   protein: boolean
   steps: boolean
-  bike: boolean
+  /** null op een dag waarop je niet naar werk fietst. */
+  bike: boolean | null
   water: boolean
   noSweets: boolean
   supplements: boolean
 }
 
 /** De zeven dagen van deze week, voor het overzicht in het logboek. */
-export function weekStatus(days: DayLog[], now: ISODate, settings: Pick<Settings, 'waterGoal'>): DayStatus[] {
+export function weekStatus(days: DayLog[], now: ISODate, settings: Pick<Settings, 'waterGoal' | 'stepGoal' | 'supplements' | 'bikeDays'>): DayStatus[] {
   const monday = addDays(now, -weekday(now))
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i)
@@ -76,11 +86,11 @@ export function weekStatus(days: DayLog[], now: ISODate, settings: Pick<Settings
       date,
       kcal: totalKcal(d),
       protein: PROTEIN_MEALS.every((m) => d?.protein?.includes(m.id)),
-      steps: (d?.steps ?? 0) >= STEP_GOAL,
-      bike: Boolean(d?.bikeTo && d.bikeBack),
+      steps: (d?.steps ?? 0) >= settings.stepGoal,
+      bike: d?.bikeTo && d.bikeBack ? true : settings.bikeDays.includes(i) ? false : null,
       water: (d?.water ?? 0) >= settings.waterGoal,
       noSweets: d?.noSweets === true,
-      supplements: SUPPLEMENTS.every((x) => d?.supplements?.includes(x.id)),
+      supplements: settings.supplements.length > 0 && settings.supplements.every((x) => d?.supplements?.includes(x.id)),
     }
   })
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PLAN_START, WEEKS } from '../data/schema'
-import { daysBetween, formatDate, formatShort } from '../lib/dates'
+import { daysBetween, formatDate } from '../lib/dates'
 import { formatKm } from '../lib/format'
 import { longestPerWeek } from '../lib/logboek'
 import { PLAN_END, weekOf } from '../lib/plan'
@@ -65,7 +65,7 @@ export function YearChart() {
           {MONTHS.map((m, i) => <text key={i} className="month" x={x(`2027-${String(i + 1).padStart(2, '0')}-15`)} y={H - 8}>{m}</text>)}
           <path className="today" d={`M${todayX} ${TOP - 22}V${H - 24}`} />
           <text className="today-label" x={Math.min(W - 6, todayX + 5)} y={TOP - 13} textAnchor={todayX > W - 60 ? 'end' : 'start'} dx={todayX > W - 60 ? -8 : 0}>
-            {inPlan ? 'vandaag' : now < PLAN_START ? `start ${formatShort(PLAN_START)}` : 'klaar'}
+            {inPlan ? 'vandaag' : now < PLAN_START ? 'week 1' : 'klaar'}
           </text>
           {flags.map((r) => {
             const fx = x(r.date)

@@ -7,13 +7,13 @@ import { useStore } from '../store'
 import { Choice } from './Choice'
 
 export function Diary() {
-  const { now, days, logs, checks, plan, toast } = useStore()
+  const { now, days, logs, checks, plan, settings, toast } = useStore()
   const [which, setWhich] = useState<'gisteren' | 'vandaag'>('vandaag')
   const date = which === 'vandaag' ? now : addDays(now, -1)
   const earlier = days.filter((d) => d.note && d.date < now).sort((a, b) => b.date.localeCompare(a.date))
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(buildReport({ days, logs, checks }, plan, now))
+      await navigator.clipboard.writeText(buildReport({ days, logs, checks }, plan, now, settings))
       toast('Gekopieerd. Plak het in je gesprek met Claude.')
     } catch {
       toast('Kopiëren is niet gelukt. Probeer het nog eens.')

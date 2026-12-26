@@ -12,11 +12,11 @@ export function TrendCards({ single = false }: { single?: boolean }) {
   const week = weekOf(now)
   const lighter = settings.lighterWeeks.includes(week)
   const canLighten = week >= 1 && week <= 52 && plan.weeks[week - 1]?.adjustment?.reason !== 'te-veel'
-  const found = findTrends({ days, logs, checks }, now)
+  const found = findTrends({ days, logs, checks }, now, settings)
   const trends = single
     ? found.filter((t) => t.theme.id !== 'lekker' && !((settings.snoozed[t.theme.id] ?? '') > now)).slice(0, 1)
     : found
-  if (!trends.length) return null
+  if (!trends.length || (single && !settings.tips)) return null
 
   const setLighter = async (on: boolean) => {
     const rest = settings.lighterWeeks.filter((w) => w !== week)

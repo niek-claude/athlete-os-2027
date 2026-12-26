@@ -51,8 +51,8 @@ export interface Decision {
 export interface TrainingDays {
   easy: [number, number]
   long: number
-  /** Krachttraining met Mario. Mag op een loopdag vallen. */
-  strength: [number, number]
+  /** Krachtdagen. Mogen op een loopdag vallen; leeg is geen kracht. */
+  strength: number[]
 }
 
 export type SessionKind = 'rustig' | 'rennen-wandelen' | 'heuvels' | 'rugzak' | 'herstel' | 'lang' | 'wedstrijd' | 'kracht'
@@ -113,7 +113,13 @@ export interface DayCheck {
   sick?: 'nee' | 'ziek' | 'koorts'
 }
 
-export type SupplementId = 'vitamine-d' | 'creatine' | 'omega'
+export interface Supplement {
+  id: string
+  label: string
+}
+/** Onderdelen die je bij Instellingen aan of uit zet. */
+export type TrackId = 'weight' | 'supplements' | 'kcal' | 'protein' | 'bike' | 'sweets' | 'steps' | 'water'
+export type BuildPace = 'voorzichtig' | 'normaal'
 export type MealId = 'ontbijt' | 'lunch' | 'avondeten' | 'tussendoor'
 
 /** Dagelijkse gewoontes, los van de trainingen. */
@@ -134,7 +140,7 @@ export interface DayLog {
   complaints?: string[]
   /** Gewicht in kg. */
   weight?: number
-  supplements?: SupplementId[]
+  supplements?: string[]
   food?: string
   /** Vrije tekst uit het dagboek. */
   note?: string
@@ -156,6 +162,23 @@ export interface Settings {
   lighterWeeks: number[]
   /** Trends die je wegtikte, met de datum waarop ze terug mogen komen. */
   snoozed: Record<string, ISODate>
+  /** Stappendoel per dag. */
+  stepGoal: number
+  /** Eén tik op de waterknop, in ml. */
+  glass: number
+  track: Record<TrackId, boolean>
+  supplements: Supplement[]
+  /** Dagen waarop je naar werk fietst. */
+  bikeDays: number[]
+  /** Met wie je kracht doet; leeg mag. */
+  strengthWith: string
+  /** Past het schema zich aan je logs aan? */
+  dynamic: boolean
+  build: BuildPace
+  /** Laat de app zelf met tips en trends komen? */
+  tips: boolean
+  /** Aantal dagen in twee weken voordat iets een trend is. */
+  trendMin: number
   /** Richtlijn in kcal per dag. */
   kcalGoal: number
 }

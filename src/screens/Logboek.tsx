@@ -12,14 +12,14 @@ import type { TrainingLog } from '../lib/types'
 import { useStore } from '../store'
 
 export function Logboek() {
-  const { logs } = useStore()
+  const { logs, settings } = useStore()
   const [sheet, setSheet] = useState<{ log?: TrainingLog } | null>(null)
   return (
     <>
       <Diary />
       <TrendCards />
       <WeekGrid />
-      <WeightChart />
+      {settings.track.weight && <WeightChart />}
       <button className="primary wide" onClick={() => setSheet({})}><Icon name="plus" /> Training loggen</button>
       <h2>Trainingen</h2>
       {logs.length === 0 && <p className="empty">Nog geen trainingen. Je eerste komt hier te staan.</p>}

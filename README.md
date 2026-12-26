@@ -45,6 +45,12 @@ Exports, `.env` en bestanden van sporthorloges staan in `.gitignore`.
 | Regels voor te veel en te weinig | `src/lib/belasting.ts` |
 | Regels voor het advies | `src/lib/advies.ts` |
 
+## Instellingen
+
+Doelen, wat je bijhoudt, supplementen, loop-, kracht- en fietsdagen, hoe snel het schema opbouwt en of je tips krijgt, pas je aan in de app. Standaardwaarden staan in `src/data/schema.ts` en `src/lib/backup.ts`.
+
+Voor week 1 staat er een aanloop met rustige loops, vanaf `RUN_UP_START`.
+
 ## Dagboek en trends
 
 In *Logboek* schrijf je elke dag vrije tekst. Komt een thema (`src/data/themas.ts`) in twee weken op minstens drie dagen terug, dan zie je een voorstel. Dit is woordherkenning op je eigen toestel, geen AI. *Kopieer overzicht voor Claude* zet vier weken op je klembord; er gaat niets vanzelf het toestel af.

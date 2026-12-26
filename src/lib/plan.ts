@@ -1,10 +1,10 @@
-import { DECISIONS, EASY_MINUTES, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_WALK_UNTIL, WEEKS } from '../data/schema'
+import { DECISIONS, EASY_MINUTES, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_UP_START, RUN_WALK_UNTIL, WEEKS } from '../data/schema'
 import { RACES } from '../data/wedstrijden'
-import { addDays, daysBetween } from './dates'
-import { RULES, overload, usualPace, weekLoad, type Overload, type WeekLoad } from './belasting'
+import { addDays, daysBetween, weekday } from './dates'
+import { BUILD, RULES, overload, usualPace, weekLoad, type Overload, type WeekLoad } from './belasting'
 import { formatKm } from './format'
 import { isRun } from './logboek'
-import type { ActiveRace, Answer, Decision, DecisionId, ISODate, PlanWeek, Session, SessionKind, Settings, TrainingDays, TrainingLog } from './types'
+import type { ActiveRace, Answer, BuildPace, Decision, DecisionId, ISODate, PlanWeek, Session, SessionKind, Settings, TrainingDays, TrainingLog } from './types'
 
 export const PLAN_END = addDays(PLAN_START, WEEKS * 7 - 1)
 
@@ -22,17 +22,19 @@ export interface Outcome {
 }
 
 export interface Plan {
+  /** Rustige loops voor de start van het schema. */
+  runUp: Session[]
   weeks: PlanWeek[]
   races: ActiveRace[]
   outcomes: Record<DecisionId, Outcome>
 }
 
-type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers' | 'lighterWeeks'>
+type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers' | 'lighterWeeks' | 'strengthWith' | 'dynamic' | 'build'>
 
 const LOOKBACK = 4
 const halfDown = (n: number) => Math.floor(n * 2 + 1e-9) / 2
-/** Hoogstens 15% erbij, met minimaal 1 en maximaal 2 km. */
-export const nextStep = (km: number) => halfDown(km + Math.min(2, Math.max(1, km * 0.15)))
+/** Normaal hoogstens 15% erbij, met minimaal 1 en maximaal 2 km. */
+export const nextStep = (km: number, build: BuildPace = 'normaal') => halfDown(km + Math.min(BUILD[build].maxStep, Math.max(1, km * BUILD[build].step)))
 
 export function applyEdits(edits: Settings['raceEdits']): ActiveRace[] {
   return RACES.map((race) => {
@@ -67,7 +69,8 @@ function baseLong(week: number, hasRace: boolean): number {
 export function buildPlan(input: PlanInput, logs: TrainingLog[] = [], now: ISODate = PLAN_START): Plan {
   const original = simulate({ ...input, lighterWeeks: [] }, [], PLAN_START)
   if (now < PLAN_START) return original
-  const plan = simulate(input, logs, now)
+  // Uit: alleen je keuzemomenten en je eigen lichtere weken tellen.
+  const plan = input.dynamic ? simulate(input, logs, now) : simulate(input, [], PLAN_START)
   plan.weeks.forEach((w, i) => {
     w.originalKm = original.weeks[i]!.longKm
   })
@@ -79,7 +82,7 @@ interface Rebuild {
   km: number
 }
 
-function simulate({ days, raceEdits, answers, lighterWeeks }: PlanInput, logs: TrainingLog[], now: ISODate): Plan {
+function simulate({ days, raceEdits, answers, lighterWeeks, strengthWith, build }: PlanInput, logs: TrainingLog[], now: ISODate): Plan {
   const races = applyEdits(raceEdits)
   const running = races.filter((r) => r.status !== 'niet')
   const outcomes = {} as Record<DecisionId, Outcome>
@@ -117,7 +120,7 @@ function simulate({ days, raceEdits, answers, lighterWeeks }: PlanInput, logs: T
     // Te weinig gedaan: ga verder vanaf wat je echt liep.
     let behind = false
     if (week > 1 && week <= current) {
-      const limit = limitFromLogs(built, planned, loads)
+      const limit = limitFromLogs(built, planned, loads, build)
       if (limit !== null) {
         behind = true
         rebuild = { week, km: saidNo ? Math.min(limit, rebuild!.km) : limit }
@@ -130,7 +133,7 @@ function simulate({ days, raceEdits, answers, lighterWeeks }: PlanInput, logs: T
     let share = 1
     if (rebuild) {
       const recent = built.slice(Math.max(rebuild.week, week - LOOKBACK) - 1, week - 1)
-      const limit = recent.length ? nextStep(Math.max(...recent)) : rebuild.km
+      const limit = recent.length ? nextStep(Math.max(...recent), build) : rebuild.km
       km = Math.min(base, limit)
       if (logs.length || behind) share = Math.min(1, limit / Math.max(...LONG_KM.slice(Math.max(0, week - LOOKBACK), week)))
     }
@@ -167,7 +170,7 @@ function simulate({ days, raceEdits, answers, lighterWeeks }: PlanInput, logs: T
     const past = week < current
     built.push(past ? load.longKm : km)
     if (!past || load.runs > 0) activeWeeks++
-    overBefore = week <= current ? overload(load, km, easy * 2) : null
+    overBefore = week <= current ? overload(load, km, easy * 2, build) : null
     // Al te veel gedaan in deze week: maak ook de rest van de week lichter.
     if (overBefore && week === current) lightenRest(w, logs, now, overText(overBefore, load, km, true))
 
@@ -179,14 +182,14 @@ function simulate({ days, raceEdits, answers, lighterWeeks }: PlanInput, logs: T
   }
 
   addRecovery(weeks, running)
-  for (const w of weeks) w.strength = strengthSessions(w, running, days)
-  return { weeks, races, outcomes }
+  for (const w of weeks) w.strength = strengthSessions(w, running, days, strengthWith)
+  return { runUp: runUpSessions(days), weeks, races, outcomes }
 }
 
 const lighter = (min: number, share: number) => Math.min(min, Math.max(RULES.minMinutes, Math.floor((min * share) / 5) * 5))
 
 /** Hoogste lange loop die past bij je laatste weken, of null als je op schema ligt. */
-function limitFromLogs(built: number[], planned: number[], loads: WeekLoad[]): number | null {
+function limitFromLogs(built: number[], planned: number[], loads: WeekLoad[], build: BuildPace): number | null {
   const best = Math.max(...built.slice(-LOOKBACK))
   let gap = 0
   while (gap < loads.length && loads[loads.length - 1 - gap]!.runs === 0) gap++
@@ -197,7 +200,7 @@ function limitFromLogs(built: number[], planned: number[], loads: WeekLoad[]): n
   // Twee weken met hooguit één loop: nog even niet verder omhoog.
   const thin = loads.length >= 2 && loads.slice(-2).every((l) => l.runs <= 1)
   if (best >= Math.max(...planned.slice(-LOOKBACK)) * RULES.onTrack && !thin) return null
-  return Math.max(RULES.minKm, gap || thin ? halfDown(best) : nextStep(best))
+  return Math.max(RULES.minKm, gap || thin ? halfDown(best) : nextStep(best, build))
 }
 
 function overText(why: Overload, load: WeekLoad, plannedKm: number, thisWeek = false): string {
@@ -279,7 +282,8 @@ function weekSessions(week: number, buildWeek: number, longKm: number, minutes: 
 }
 
 /** Kracht houdt de dagen rond een wedstrijd vrij en schuift dan naar een dag zonder loop. */
-function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays): Session[] {
+function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays, partner: string): Session[] {
+  const who = partner || 'je trainer'
   const taken = new Set<ISODate>()
   const nearRace = (d: ISODate) => races.some((r) => Math.abs(daysBetween(r.date, d)) <= 1)
   const recovering = races.some((r) => r.goal && weekOf(r.date) === w.week - 1)
@@ -292,15 +296,21 @@ function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays):
     if (date) taken.add(date)
   }
   return [...taken].sort().map((date, i) => ({
-    id: `w${w.week}-kracht-${i + 1}`, week: w.week, date, kind: 'kracht', title: 'Kracht met Mario',
-    detail: recovering ? 'Je herstelt van een hoofddoel. Vraag Mario om het licht te houden.'
-      : w.races.length ? 'Wedstrijdweek. Vraag Mario om je benen te sparen.'
-      : 'Vertel Mario wat je deze week loopt, dan stem je het samen af.',
+    id: `w${w.week}-kracht-${i + 1}`, week: w.week, date, kind: 'kracht', title: partner ? `Kracht met ${partner}` : 'Krachttraining',
+    detail: recovering ? `Je herstelt van een hoofddoel. Vraag ${who} om het licht te houden.`
+      : w.races.length ? `Wedstrijdweek. Vraag ${who} om je benen te sparen.`
+      : `Vertel ${who} wat je deze week loopt, dan stem je het samen af.`,
   }))
 }
 
 /** Alles van een week op volgorde van datum. */
 export const allSessions = (w: PlanWeek): Session[] => [...w.sessions, ...w.strength].sort((a, b) => a.date.localeCompare(b.date))
+
+function runUpSessions(days: TrainingDays): Session[] {
+  return Array.from({ length: daysBetween(RUN_UP_START, PLAN_START) }, (_, i) => addDays(RUN_UP_START, i))
+    .filter((date) => [...days.easy, days.long].includes(weekday(date)))
+    .map((date) => ({ id: `aanloop-${date}`, week: weekOf(date), date, minutes: easyMinutes(1), ...easyKind(1, 1, 0), title: 'Hardlopen' }))
+}
 
 function easyKind(week: number, buildWeek: number, slot: number): { kind: SessionKind; title: string; detail: string } {
   if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: 'Rennen en wandelen', detail: 'Wissel 1 minuut rennen af met 1 minuut wandelen.' }
@@ -343,7 +353,7 @@ export function isDone(s: Session, logs: TrainingLog[]): boolean {
 
 /** Eerstvolgende training. Wat voorbij is, telt niet meer mee en wordt nooit ingehaald. */
 export const nextSession = (plan: Plan, logs: TrainingLog[], now: ISODate): Session | null =>
-  plan.weeks.flatMap(allSessions).find((s) => s.date >= now && !isDone(s, logs)) ?? null
+  [...plan.runUp, ...plan.weeks.flatMap(allSessions)].find((s) => s.date >= now && !isDone(s, logs)) ?? null
 
 /** Een log hoort alleen bij een schematraining als hij in dezelfde week valt. */
 export const linkSession = (s: Session | undefined, logDate: ISODate): string | undefined =>
@@ -363,7 +373,7 @@ export function openDecision(settings: PlanInput, races: ActiveRace[], now: ISOD
 export const totalFee = (races: ActiveRace[]) => races.filter((r) => r.status !== 'niet').reduce((sum, r) => sum + r.price, 0)
 export const paidFee = (races: ActiveRace[]) => races.filter((r) => r.status === 'ingeschreven').reduce((sum, r) => sum + r.price, 0)
 
-export const daysAreValid = (d: TrainingDays) => new Set([...d.easy, d.long]).size === 3 && d.strength[0] !== d.strength[1]
+export const daysAreValid = (d: TrainingDays) => new Set([...d.easy, d.long]).size === 3 && new Set(d.strength).size === d.strength.length
 /** Drie dagen met steeds minstens één rustdag ertussen, ook van zondag op maandag. */
 export const daysAreSpread = (d: TrainingDays) => {
   const all = [...d.easy, d.long]
@@ -372,5 +382,5 @@ export const daysAreSpread = (d: TrainingDays) => {
 export const defaultDays: TrainingDays = { easy: [1, 3], long: 6, strength: [0, 4] }
 export const sessionsOn = (plan: Plan, d: ISODate): Session[] => {
   const w = plan.weeks[weekOf(d) - 1]
-  return w ? allSessions(w).filter((s) => s.date === d) : []
+  return (w ? allSessions(w) : plan.runUp).filter((s) => s.date === d)
 }

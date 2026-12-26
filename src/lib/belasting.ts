@@ -1,5 +1,5 @@
 import { isRun } from './logboek'
-import type { TrainingLog } from './types'
+import type { BuildPace, TrainingLog } from './types'
 
 /** Vuistregels waarmee het schema op jouw logs reageert. */
 export const RULES = {
@@ -50,10 +50,16 @@ export function weekLoad(logs: TrainingLog[], pace: number, plannedKm: (sessionI
   }
 }
 
+/** Hoe snel je opbouwt als het schema zich aanpast, en wanneer iets te veel is. */
+export const BUILD = {
+  normaal: { step: 0.15, maxStep: 2, overLong: RULES.overLong, overKm: RULES.overKm },
+  voorzichtig: { step: 0.1, maxStep: 1.5, overLong: 1.1, overKm: 1.5 },
+}
+
 export type Overload = 'afstand' | 'minuten' | 'zwaar' | 'zelf'
 
-export function overload(load: WeekLoad, plannedLong: number, plannedMinutes: number): Overload | null {
-  if (load.longKm > plannedLong * RULES.overLong && load.longKm - plannedLong >= RULES.overKm) return 'afstand'
+export function overload(load: WeekLoad, plannedLong: number, plannedMinutes: number, build: BuildPace = 'normaal'): Overload | null {
+  if (load.longKm > plannedLong * BUILD[build].overLong && load.longKm - plannedLong >= BUILD[build].overKm) return 'afstand'
   if (load.otherMinutes > plannedMinutes * RULES.overEasy && load.otherMinutes - plannedMinutes >= RULES.overMinutes) return 'minuten'
   return load.heavy >= RULES.heavyRuns ? 'zwaar' : null
 }

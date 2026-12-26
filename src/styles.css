@@ -190,6 +190,25 @@ body:has(.water) .toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .entries li { padding: 8px 0; border-top: 1px solid var(--line); }
 .entries p { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.section { border-bottom: 1px solid var(--line); }
+.section summary { justify-content: space-between; min-height: 52px !important; list-style: none; }
+.section summary::-webkit-details-marker { display: none; }
+.section summary h3 { margin: 0; }
+.section summary::after { content: ''; width: 10px; height: 10px; margin-right: 6px; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.section[open] summary::after { transform: rotate(-135deg); }
+.section > div { display: grid; gap: 14px; padding: 4px 0 18px; }
+.sheet-body:has(.section) { gap: 4px; }
+.sheet-body:has(.section) > h3 { margin: 16px 0 8px; }
+.sheet-body:has(.section) > .row { margin-top: 12px; }
+.supplements li { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.end { align-self: end; }
+.day-chips { border: 0; min-width: 0; }
+.day-chips legend { padding: 0 0 6px; font-weight: 600; }
+.day-chips > div { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 3px; }
+.day-chips .check .icon { display: none !important; }
+.checks-row.wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.checks-row.wrap .check span { white-space: normal; text-align: center; line-height: 1.15; overflow-wrap: anywhere; height: 100%; }
+
 /* Het jaar als berglandschap */
 .year { display: grid; gap: 12px; }
 .year-plot { position: relative; margin: 0 -16px; }

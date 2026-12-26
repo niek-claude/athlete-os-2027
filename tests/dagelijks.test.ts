@@ -31,10 +31,11 @@ describe('eten en gewoontes', () => {
     expect(lastKcal(days, 'ontbijt', '2027-01-11')).toBeUndefined()
   })
   it('toont per dag wat gelukt is; fietsen telt heen en terug', () => {
-    const week = weekStatus(days, '2027-01-13', { waterGoal: 2500 })
+    const week = weekStatus(days, '2027-01-13', defaultSettings)
     expect(week).toHaveLength(7)
     expect(week[0]).toEqual({ date: '2027-01-11', kcal: 1050, protein: true, steps: true, bike: false, water: true, noSweets: true, supplements: false })
-    expect(week[1]).toMatchObject({ kcal: null, protein: false, water: false })
+    expect(week[5]!.bike).toBeNull()
+    expect(week[1]).toMatchObject({ kcal: null, bike: false, protein: false, water: false })
   })
   it('middelt gewicht over 7 dagen en meldt alleen een snelle daling', () => {
     const series = (step: number) => Array.from({ length: 14 }, (_, i) => ({ date: addDays('2027-01-04', i), weight: 80 + i * step }))

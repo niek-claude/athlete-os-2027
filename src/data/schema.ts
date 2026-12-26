@@ -2,6 +2,8 @@ import type { Decision } from '../lib/types'
 
 /** Maandag van week 1. */
 export const PLAN_START = '2027-01-04'
+/** Aanloop tot het schema: rustige korte loops op je loopdagen, te beginnen op deze dag. */
+export const RUN_UP_START = '2026-12-27'
 export const WEEKS = 52
 
 /** Lange loop per week in km. In een wedstrijdweek is de wedstrijd de lange loop. */
@@ -38,19 +40,26 @@ export const DECISIONS: Decision[] = [
 ]
 
 /** Dagelijks stappendoel. */
-export const STEP_GOAL = 7500
+export const STEP_DEFAULT = 7500
 
-/** Water in ml: één tik, andere hoeveelheden, en de doelen waaruit je kiest. */
-export const WATER_GLASS = 250
+/** Water in ml: één tik, en andere hoeveelheden. */
+export const GLASS_DEFAULT = 250
 export const WATER_SIZES = [
   { label: 'Kopje', ml: 150 },
   { label: 'Glas', ml: 250 },
   { label: 'Flesje', ml: 500 },
   { label: 'Bidon', ml: 750 },
 ]
-export const WATER_GOALS = [1500, 2000, 2500, 3000]
 export const WATER_DEFAULT = 2500
 
 /** Kcal per dag: een richtlijn, geen score. */
-export const KCAL_GOALS = [2000, 2300, 2600, 3000]
 export const KCAL_DEFAULT = 2000
+
+/** Grenzen voor wat je bij Instellingen kunt invullen. */
+export const LIMITS = {
+  stepGoal: { min: 1000, max: 40_000 },
+  waterGoal: { min: 500, max: 6000 },
+  glass: { min: 50, max: 1000 },
+  kcalGoal: { min: 1500, max: 6000 },
+}
+export const MAX_SUPPLEMENTS = 8

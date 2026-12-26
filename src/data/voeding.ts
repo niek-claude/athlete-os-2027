@@ -22,7 +22,7 @@ export function foodTips(today: Session[], tomorrow: Session[]): { title: string
     return { title: `Morgen ${next.kind === 'wedstrijd' ? 'wedstrijd' : 'je lange loop'}`, tips: ['Eet vanavond wat extra rijst, aardappelen of glutenvrije pasta.', 'Leg je ontbijt en eten voor onderweg alvast klaar.'] }
   }
   if (today.some((s) => s.kind === 'kracht')) {
-    return { title: 'Krachtdag', tips: ['Eet bij elke maaltijd iets met eiwit, zoals kwark, eieren, vis of bonen.', 'Ga niet met een lege maag naar Mario.'] }
+    return { title: 'Krachtdag', tips: ['Eet bij elke maaltijd iets met eiwit, zoals kwark, eieren, vis of bonen.', 'Ga niet met een lege maag naar je krachttraining.'] }
   }
   if (today.length) return { title: 'Trainingsdag', tips: ['Een kleine snack een uur vooraf is genoeg, zoals een banaan of rijstwafel.', 'Eet daarna gewoon je volgende maaltijd.'] }
   return { title: 'Rustdag', tips: ['Eet gevarieerd: groente, fruit, zilvervliesrijst of quinoa, en iets met eiwit.', 'Eet genoeg. Herstellen kost ook energie.'] }

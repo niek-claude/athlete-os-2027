@@ -35,7 +35,7 @@ export function advise(check: DayCheck | undefined, history: DayCheck[], hasTrai
 
   if (check.sick === 'koorts') return { level: 'stop', title: 'Niet trainen', text: 'Je hebt koorts. Bel je huisarts en rust uit.', extra: longPain }
   if (check.sick === 'ziek') return { level: 'stop', title: 'Niet trainen', text: 'Je bent ziek. Rust tot je weer beter bent. Inhalen hoeft niet.', extra: longPain }
-  if (check.pain === 'ja') return { level: 'stop', title: 'Niet lopen', text: hasStrength ? 'Geef de pijn rust. Overleg met Mario voordat je kracht doet.' : 'Geef de pijn rust. Inhalen hoeft niet.', extra: longPain }
+  if (check.pain === 'ja') return { level: 'stop', title: 'Niet lopen', text: hasStrength ? 'Geef de pijn rust. Overleg met je trainer voordat je kracht doet.' : 'Geef de pijn rust. Inhalen hoeft niet.', extra: longPain }
   if (!check.sleep || !check.legs || !check.pain || !check.sick) return null
 
   const signals = [check.sleep === 'slecht', check.legs === 'zwaar'].filter(Boolean).length

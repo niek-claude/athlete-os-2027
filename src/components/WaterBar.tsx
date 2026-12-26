@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { WATER_GLASS, WATER_GOALS, WATER_SIZES } from '../data/schema'
+import { WATER_SIZES } from '../data/schema'
 import { weekSummary } from '../lib/dagelijks'
 import { formatWater } from '../lib/format'
 import { useStore } from '../store'
-import { Choice } from './Choice'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
@@ -18,7 +17,7 @@ export function WaterBar() {
           <span><strong>{formatWater(water)}</strong> van {formatWater(settings.waterGoal)} water</span>
           <progress max={settings.waterGoal} value={Math.min(water, settings.waterGoal)} aria-hidden="true" />
         </button>
-        <button className="primary" onClick={() => addWater(WATER_GLASS)} aria-label={`${WATER_GLASS} ml water erbij`}><Icon name="drop" /> +{WATER_GLASS}</button>
+        <button className="primary" onClick={() => addWater(settings.glass)} aria-label={`${settings.glass} ml water erbij`}><Icon name="drop" /> +{settings.glass}</button>
       </section>
       {open && <WaterSheet water={water} onClose={() => setOpen(false)} />}
     </>
@@ -26,7 +25,7 @@ export function WaterBar() {
 }
 
 function WaterSheet({ water, onClose }: { water: number; onClose: () => void }) {
-  const { now, days, settings, addWater, saveSettings } = useStore()
+  const { now, days, settings, addWater } = useStore()
   const { averageWater } = weekSummary(days, now)
   return (
     <Sheet title="Water" onClose={onClose}>
@@ -37,9 +36,9 @@ function WaterSheet({ water, onClose }: { water: number; onClose: () => void }) 
           <button key={s.ml} onClick={() => addWater(s.ml)}><span>{s.label}<br /><strong>+{s.ml} ml</strong></span></button>
         ))}
       </div>
-      <button disabled={water === 0} onClick={() => addWater(-WATER_GLASS)}>Haal {WATER_GLASS} ml eraf</button>
+      <button disabled={water === 0} onClick={() => addWater(-settings.glass)}>Haal {settings.glass} ml eraf</button>
       {averageWater !== null && <p className="muted">Deze week gemiddeld {formatWater(averageWater)} per ingevulde dag.</p>}
-      <Choice label="Doel per dag" options={WATER_GOALS.map((ml) => ({ id: ml, label: formatWater(ml) }))} value={settings.waterGoal} onChange={(waterGoal) => saveSettings({ waterGoal })} />
+      <p className="muted">Je doel is {formatWater(settings.waterGoal)}. Doel en glasgrootte pas je aan bij Instellingen.</p>
     </Sheet>
   )
 }

@@ -3,7 +3,7 @@ import { DECISIONS, LONG_KM } from '../src/data/schema'
 import { RACES } from '../src/data/wedstrijden'
 import { defaultSettings } from '../src/lib/backup'
 import { daysBetween, weekday } from '../src/lib/dates'
-import { buildPlan, daysAreSpread, isDone, linkSession, nextRace, nextSession, openDecision, paidFee, totalFee, weekOf } from '../src/lib/plan'
+import { buildPlan, daysAreSpread, isDone, linkSession, nextRace, nextSession, openDecision, paidFee, sessionsOn, totalFee, weekOf } from '../src/lib/plan'
 import type { Answers, Settings, TrainingLog } from '../src/lib/types'
 
 const plan = (over: Partial<Settings> = {}) => buildPlan({ ...defaultSettings, ...over })
@@ -176,7 +176,11 @@ describe('keuzemomenten', () => {
 describe('eerstvolgende training', () => {
   const p = plan()
   it('begint met kracht op maandag en lopen op dinsdag 5 januari', () => {
-    expect(nextSession(p, [], '2026-12-26')).toMatchObject({ id: 'w1-kracht-1', date: '2027-01-04' })
+    expect(sessionsOn(p, '2026-12-26')).toEqual([])
+    expect(nextSession(p, [], '2026-12-26')).toMatchObject({ kind: 'rennen-wandelen', date: '2026-12-27', minutes: 20 })
+    expect(p.runUp.map((s) => s.date)).toEqual(['2026-12-27', '2026-12-29', '2026-12-31', '2027-01-03'])
+    expect(nextSession(p, [log({ date: '2026-12-27' })], '2026-12-27')?.date).toBe('2026-12-29')
+    expect(nextSession(p, [], '2027-01-04')).toMatchObject({ id: 'w1-kracht-1' })
     expect(nextSession(p, [], '2027-01-05')).toMatchObject({ id: 'w1-a', date: '2027-01-05', minutes: 20 })
   })
   it('gaat na loggen door naar de volgende', () => {

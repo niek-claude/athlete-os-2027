@@ -9,9 +9,9 @@ export interface Theme {
   lighter?: boolean
 }
 
-/** Een thema is een trend als het in de laatste twee weken op zoveel dagen terugkomt. */
+/** Een thema is een trend als het in de laatste twee weken op zoveel dagen terugkomt. Aan te passen bij Instellingen. */
 export const TREND_DAYS = 14
-export const TREND_MIN = 3
+export const TREND_DEFAULT = 3
 
 export const THEMES: Theme[] = [
   { id: 'pezen', label: 'Kuiten en pezen', words: /\b(kuit(en)?|achilles\w*|sche(en|nen)\w*|pe(es|zen)\w*|enkels?)\b/i, advice: 'Pezen hebben meer tijd nodig dan je conditie. Neem gas terug voordat het pijn wordt. Blijft het een week, ga dan naar je fysio.', lighter: true },

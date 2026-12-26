@@ -51,6 +51,12 @@ describe('trends uit je cijfers en meldingen', () => {
     const more = [...days({ steps: 5000, note: 'kuit' }), { date: addDays(now, -5), steps: 5000 }]
     expect(ids(more)).toEqual(['pezen', 'stappen'])
   })
+  it('volgt je instellingen', () => {
+    const d = days({ steps: 5000 }) as never
+    expect(findTrends({ ...none, days: d }, now, { ...defaultSettings, stepGoal: 4000 })).toEqual([])
+    expect(findTrends({ ...none, days: d }, now, { ...defaultSettings, trendMin: 4 })).toEqual([])
+    expect(findTrends({ ...none, days: d }, now, { ...defaultSettings, track: { ...defaultSettings.track, steps: false } })).toEqual([])
+  })
   it('telt je eigen meldingen, ook die van vandaag', () => expect(ids(days({ complaints: ['voeding'] }, 0))).toEqual(['voeding']))
   it('raadt nergens gluten aan', () => {
     for (const t of THEMES) expect([t.advice, ...(t.tips ?? [])].join(' ')).not.toMatch(/brood|pasta|haver|volkoren|tarwe|cracker|muesli|ontbijtkoek/i)
@@ -58,7 +64,7 @@ describe('trends uit je cijfers en meldingen', () => {
 })
 
 describe('tip voor nu', () => {
-  const s = { waterGoal: 2500 }
+  const s = defaultSettings
   const ok = { date: now, water: 2500, protein: ['lunch' as const] }
   it('past bij het moment van de dag', () => {
     expect(tipForNow(undefined, undefined, 8, s, false)).toBeNull()
@@ -71,6 +77,31 @@ describe('tip voor nu', () => {
   it('stuurt je niet wandelen met pijn of als je ziek bent', () => {
     expect(tipForNow({ ...ok, steps: 5000 }, { date: now, pain: 'ja' }, 16, s, false)).toBeNull()
     expect(tipForNow({ ...ok, steps: 5000 }, { date: now, sick: 'ziek' }, 16, s, false)).toBeNull()
+  })
+})
+
+describe('instellingen', () => {
+  it('leest oude instellingen aan met nieuwe standaardwaarden', () => {
+    const s = readSettings({ waterGoal: 2500, days: { easy: [1, 3], long: 6, strength: [0, 4] } })
+    expect(s).toEqual(defaultSettings)
+  })
+  it('weigert waarden buiten de grenzen', () => {
+    const s = readSettings({ stepGoal: 5, waterGoal: 99999, glass: 330, kcalGoal: 800, trendMin: 0, bikeDays: [1, 9, 1], build: 'snel', supplements: [{ id: 'z', label: 'Zink' }, { id: 1 }] })
+    expect(s).toMatchObject({ stepGoal: 7500, waterGoal: 2500, glass: 330, kcalGoal: 2000, trendMin: 3, bikeDays: [1], build: 'normaal', supplements: [{ id: 'z', label: 'Zink' }] })
+  })
+  it('kan zonder kracht, zonder naam en met drie krachtdagen', () => {
+    const at = (strength: number[], strengthWith = '') => buildPlan({ ...defaultSettings, strengthWith, days: { easy: [1, 3], long: 6, strength } }).weeks[0]!.strength
+    expect(at([])).toEqual([])
+    expect(at([0, 2, 4]).map((x) => x.title)).toEqual(['Krachttraining', 'Krachttraining', 'Krachttraining'])
+    expect(at([0], 'Mario')[0]!.title).toBe('Kracht met Mario')
+  })
+  it('volgt je logs alleen als dat aan staat, en voorzichtig bouwt trager op', () => {
+    const run = (date: string, km: number) => ({ id: date, date, sport: 'hardlopen' as const, minutes: km * 7, km, feeling: 'goed' as const })
+    const logs = Array.from({ length: 15 }, (_, i) => [1, 3, 6].map((d) => run(addDays('2027-01-04', i * 7 + d), d === 6 ? (i === 14 ? 3 : [3, 4, 5, 5, 6, 5, 7, 8, 9, 10, 10, 8, 10, 12][i]!) : 3))).flat()
+    const at = (over: object) => buildPlan({ ...defaultSettings, ...over }, logs, '2027-04-19').weeks[15]!.longKm
+    expect(at({})).toBe(13.5)
+    expect(at({ build: 'voorzichtig' })).toBe(13)
+    expect(at({ dynamic: false })).toBe(16)
   })
 })
 

@@ -8,9 +8,10 @@ import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
 import { TrendCards } from '../components/TrendCards'
 import { WaterBar } from '../components/WaterBar'
+import { PLAN_START } from '../data/schema'
 import { foodTips } from '../data/voeding'
 import { DISCLAIMER, advise } from '../lib/advies'
-import { addDays, daysBetween, formatDay, relativeDay } from '../lib/dates'
+import { addDays, daysBetween, formatDate, formatDay } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
 import { nextRace, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
 import { tipForNow } from '../lib/tipvannu'
@@ -29,8 +30,9 @@ export function Vandaag() {
   const advice = advise(check, checks, planned.length > 0, planned.some((s) => s.kind === 'kracht'))
   const week = plan.weeks[weekOf(now) - 1]
   const adjustment = week?.adjustment
-  const sweetTrend = findTrends({ days, logs, checks }, now).some((t) => t.theme.id === 'snoep')
-  const tip = tipForNow(days.find((d) => d.date === now), check, hour, settings, sweetTrend)
+  const sweetTrend = findTrends({ days, logs, checks }, now, settings).some((t) => t.theme.id === 'snoep')
+  const tip = !settings.tips ? null : tipForNow(days.find((d) => d.date === now), check, hour, settings, sweetTrend)
+  const weekLabel = now < PLAN_START ? `Aanloop naar week 1 op ${formatDate(PLAN_START)}` : week ? `Week ${week.week} van 52` : ''
   const pause = next?.date === now && advice && advice.level !== 'gaan' ? advice : null
 
   return (
@@ -38,20 +40,25 @@ export function Vandaag() {
       <InstallHint />
       <section className="hero">
         <Panorama />
-        {next ? (
+        {next?.date === now ? (
           <article className="bib">
-            <p className="bib-when">{next.date <= addDays(now, 1) ? `${capitalize(relativeDay(next.date, now))}, ` : ''}{next.date <= addDays(now, 1) ? formatDay(next.date) : capitalize(formatDay(next.date))}</p>
-            <p className="bib-number">
-              {next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : 'Kracht'}
-            </p>
+            <p className="bib-when">Vandaag, {formatDay(now)}</p>
+            <p className="bib-number">{next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : 'Kracht'}</p>
             <h2>{next.title}</h2>
             <p>{next.detail}</p>
             {pause && <p className="bib-advice"><strong>{pause.title}.</strong> {pause.text}</p>}
             <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> Log deze training</button>
-            <p className="bib-foot">Week {next.week} van 52</p>
+            <p className="bib-foot">{weekLabel}</p>
           </article>
         ) : (
-          <article className="bib"><h2>Je jaar zit erop</h2><p>Alle weken van 2027 zijn voorbij. Goed gedaan.</p></article>
+          <article className="bib">
+            <p className="bib-when">Vandaag, {formatDay(now)}</p>
+            <p className="bib-number">{planned.length ? 'Klaar' : 'Rust'}</p>
+            <p>{planned.length ? 'Je training van vandaag zit erop.' : 'Vandaag staat er geen training.'}</p>
+            {next && <p><strong>{capitalize(next.date === addDays(now, 1) ? 'morgen' : formatDay(next.date))}: {next.title}</strong>{next.km ? `, ${formatKm(next.km)} km` : next.minutes ? `, ${next.minutes} min` : ''}</p>}
+            {!next && <p>Alle weken van 2027 zijn voorbij. Goed gedaan.</p>}
+            <p className="bib-foot">{weekLabel}</p>
+          </article>
         )}
       </section>
       {tip && <p className="tip"><strong>Tip voor nu.</strong> {tip}</p>}
@@ -75,7 +82,7 @@ export function Vandaag() {
         </a>
       )}
       <FoodCard key={`food-${now}`} />
-      <WaterBar />
+      {settings.track.water && <WaterBar />}
       {logging && <LogSheet session={logging.session} onClose={() => setLogging(null)} />}
     </>
   )
