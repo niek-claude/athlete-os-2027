@@ -117,6 +117,8 @@ export interface DayCheck {
 export interface DayLog {
   date: ISODate
   steps?: number
+  /** Water in ml. */
+  water?: number
   commute?: boolean
   food?: string
 }
@@ -131,6 +133,8 @@ export interface Settings {
   welcomed: boolean
   /** Installatie-uitleg weggeklikt. */
   hintHidden: boolean
+  /** Waterdoel in ml per dag. */
+  waterGoal: number
   /** Telt krachttraining mee voor de 150? */
   strengthCounts: boolean
 }

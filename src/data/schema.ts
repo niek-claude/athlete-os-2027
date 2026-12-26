@@ -40,5 +40,16 @@ export const DECISIONS: Decision[] = [
 /** Dagelijks stappendoel. */
 export const STEP_GOAL = 7500
 
+/** Water in ml: één tik, andere hoeveelheden, en de doelen waaruit je kiest. */
+export const WATER_GLASS = 250
+export const WATER_SIZES = [
+  { label: 'Kopje', ml: 150 },
+  { label: 'Glas', ml: 250 },
+  { label: 'Flesje', ml: 500 },
+  { label: 'Bidon', ml: 750 },
+]
+export const WATER_GOALS = [1500, 2000, 2500, 3000]
+export const WATER_DEFAULT = 2500
+
 /** Jaardoel: aantal trainingen van minimaal zoveel minuten in dit jaar. */
 export const GOAL = { year: 2027, count: 150, minMinutes: 20 }

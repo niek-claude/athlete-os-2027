@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { MAX_WATER } from './lib/backup'
 import * as db from './lib/db'
 import { today } from './lib/dates'
 import { buildPlan, type Plan } from './lib/plan'
@@ -12,7 +13,9 @@ interface Store extends AppData {
   saveLog: (l: TrainingLog) => Promise<boolean>
   deleteLog: (id: string) => Promise<boolean>
   saveCheck: (c: DayCheck) => Promise<boolean>
-  saveDay: (d: DayLog) => Promise<boolean>
+  /** Wijzigt alleen de genoemde velden van vandaag. */
+  saveDay: (change: Partial<DayLog>) => Promise<boolean>
+  addWater: (ml: number) => Promise<boolean>
   saveSettings: (change: Partial<Settings>) => Promise<boolean>
   importData: (d: AppData) => Promise<boolean>
 }
@@ -57,11 +60,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null)
   const [error, setError] = useState(false)
   const [message, setMessage] = useState<{ text: string } | null>(null)
+  // Altijd de laatste stand, ook als je sneller tikt dan het scherm bijwerkt.
+  const latestDays = useRef<DayLog[]>([])
   const now = useToday()
   useTheme(data?.settings.theme ?? 'systeem')
 
   useEffect(() => {
-    db.loadAll().then(setData, () => setError(true))
+    db.loadAll().then((d) => {
+      latestDays.current = d.days
+      setData(d)
+    }, () => setError(true))
     // Vraag de browser om de gegevens niet zelf op te ruimen.
     navigator.storage?.persist?.().catch(() => {})
   }, [])
@@ -89,17 +97,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return false
     }
   }
+  const updateDay = async (change: (day: DayLog) => Partial<DayLog>) => {
+    const same = (x: DayLog) => x.date === now
+    const before = latestDays.current.find(same) ?? { date: now }
+    const day = { ...before, ...change(before) }
+    latestDays.current = upsert(latestDays.current, day, same)
+    const ok = await save(db.putDay(day), (d) => ({ ...d, days: latestDays.current }))
+    if (!ok) latestDays.current = upsert(latestDays.current, before, same)
+    return ok
+  }
   const store: Store = {
     ...data, now, plan, toast,
     saveLog: (l) => save(db.putLog(l), (d) => ({ ...d, logs: upsert(d.logs, l, (x) => x.id === l.id) })),
     deleteLog: (id) => save(db.removeLog(id), (d) => ({ ...d, logs: d.logs.filter((x) => x.id !== id) })),
     saveCheck: (c) => save(db.putCheck(c), (d) => ({ ...d, checks: upsert(d.checks, c, (x) => x.date === c.date) })),
-    saveDay: (day) => save(db.putDay(day), (d) => ({ ...d, days: upsert(d.days, day, (x) => x.date === day.date) })),
+    saveDay: (change) => updateDay(() => change),
+    addWater: (ml) => updateDay((day) => ({ water: Math.min(MAX_WATER, Math.max(0, (day.water ?? 0) + ml)) })),
     saveSettings: (change) => {
       const next = { ...data.settings, ...change }
       return save(db.putSettings(next), (d) => ({ ...d, settings: next }))
     },
-    importData: (d) => save(db.replaceAll(d), () => d),
+    importData: (d) =>
+      save(db.replaceAll(d), () => {
+        latestDays.current = d.days
+        return d
+      }),
   }
   return (
     <Context.Provider value={store}>

@@ -1,4 +1,4 @@
-import { DECISIONS, PLAN_START } from '../data/schema'
+import { DECISIONS, PLAN_START, WATER_DEFAULT, WATER_GOALS } from '../data/schema'
 import { RACES } from '../data/wedstrijden'
 import { isISODate } from './dates'
 import { FEELINGS, SPORTS } from './logboek'
@@ -7,8 +7,9 @@ import type { AppData, DayCheck, DayLog, RaceEdit, Settings, TrainingLog } from 
 
 const APP = 'athlete-os-2027'
 const VERSION = 1
+export const MAX_WATER = 10_000
 
-export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, strengthCounts: false }
+export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, answers: {}, theme: 'systeem', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, strengthCounts: false }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -45,10 +46,11 @@ function readCheck(v: unknown): DayCheck {
 }
 
 function readDay(v: unknown): DayLog {
-  if (!isObj(v) || !isISODate(v.date) || (v.steps !== undefined && !isNum(v.steps, 0, 200_000))) return fail('een dag is onleesbaar')
+  if (!isObj(v) || !isISODate(v.date) || (v.steps !== undefined && !isNum(v.steps, 0, 200_000)) || (v.water !== undefined && !isNum(v.water, 0, MAX_WATER))) return fail('een dag is onleesbaar')
   return {
     date: v.date,
     ...(v.steps !== undefined && { steps: v.steps as number }),
+    ...(v.water !== undefined && { water: v.water as number }),
     ...(v.commute === true && { commute: true }),
     ...(typeof v.food === 'string' && v.food && { food: v.food }),
   }
@@ -80,6 +82,7 @@ export function readSettings(v: unknown): Settings {
   }
   if (oneOf(v.theme, ['systeem', 'licht', 'donker'])) s.theme = v.theme
   s.welcomed = v.welcomed === true
+  if (WATER_GOALS.includes(v.waterGoal as number)) s.waterGoal = v.waterGoal as number
   s.hintHidden = v.hintHidden === true
   s.strengthCounts = v.strengthCounts === true
   return s

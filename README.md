@@ -17,6 +17,16 @@ De app heeft een https-adres nodig. Alleen dan kun je hem installeren en offline
 
 Wie het adres kent, ziet een lege app met het schema. Je trainingen en dagchecks staan er niet bij.
 
+## Stappen uit Apple Gezondheid
+
+Een webapp mag Gezondheid niet lezen. Met de app *Opdrachten* gaat het bijna vanzelf. Maak een opdracht met deze acties (namen kunnen per iOS-versie iets verschillen):
+
+1. *Zoek gezondheidsmetingen*: type **Stappen**, startdatum **is vandaag**. Heb je ook een Apple Watch, filter dan op één bron, anders tel je dubbel.
+2. *Bereken statistieken*: **Som**.
+3. *Kopieer naar klembord*.
+
+Start de opdracht, open de app en tik op *Plak stappen uit Gezondheid*.
+
 ## Back-up
 
 Instellingen (rechtsboven) → *Exporteren*. Je krijgt een JSON-bestand met je trainings- en gezondheidsgegevens. Bewaar het privé. *Importeren* vervangt alles op het toestel. Doe dit af en toe: wis je de browsergegevens, dan is de app leeg.
@@ -53,4 +63,4 @@ npm run build    # typecontrole en productieversie
 - Een vraag zonder antwoord rekent voorlopig met "ja", behalve als je schema die afstand bij lange na niet haalt.
 - In week 22-30 wisselt de eerste training van de week tussen heuvels en een wandeling met rugzak. De andere blijft rustig.
 - De dag voor en na een wedstrijd blijft vrij, ook van kracht.
-- Woon-werkfietsen en stappen staan los van de 150 trainingen. Kracht telt alleen mee als je dat bij Instellingen aanzet.
+- Woon-werkfietsen, stappen en water staan los van de 150 trainingen. Kracht telt alleen mee als je dat bij Instellingen aanzet.

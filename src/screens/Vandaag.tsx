@@ -6,12 +6,13 @@ import { InstallHint } from '../components/InstallHint'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
 import { SafetyNote } from '../components/SafetySheet'
+import { WaterBar } from '../components/WaterBar'
 import { STEP_GOAL } from '../data/schema'
 import { foodTips } from '../data/voeding'
 import { DISCLAIMER, advise } from '../lib/advies'
 import { weekSummary } from '../lib/dagelijks'
 import { addDays, daysBetween, formatDay, relativeDay } from '../lib/dates'
-import { capitalize, formatKm, parseNumber } from '../lib/format'
+import { capitalize, formatKm, parseSteps } from '../lib/format'
 import { nextRace, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
 import type { DayCheck, DayLog, Session } from '../lib/types'
 import { useStore } from '../store'
@@ -60,7 +61,7 @@ export function Vandaag() {
         </section>
       )}
       {decision && <DecisionCard decision={decision} />}
-      <CheckCard check={check} />
+      <CheckCard key={`check-${now}`} check={check} />
       {race && (
         <a className="card countdown" href="#wedstrijden">
           <strong>{daysBetween(now, race.date)}</strong>
@@ -69,6 +70,7 @@ export function Vandaag() {
       )}
       <DailyCard key={now} />
       <SafetyNote />
+      <WaterBar />
       {logging && <LogSheet session={logging.session} onClose={() => setLogging(null)} />}
     </>
   )
@@ -78,16 +80,22 @@ function CheckCard({ check }: { check?: DayCheck }) {
   const { now, plan, checks, saveCheck } = useStore()
   const planned = sessionsOn(plan, now)
   const advice = advise(check, checks, planned.length > 0, planned.some((s) => s.kind === 'kracht'))
+  const complete = Boolean(check?.sleep && check.legs && check.pain && check.sick)
+  // Al ingevuld bij het openen: toon alleen het advies.
+  const [editing, setEditing] = useState(!complete)
   const set = (change: Partial<DayCheck>) => saveCheck({ ...check, date: now, ...change })
   return (
     <section className="card">
-      <h2>Hoe gaat het vandaag?</h2>
-      <div className="checks">
+      <div className="card-head">
+        <h2>{editing ? 'Hoe gaat het vandaag?' : 'Je dagcheck'}</h2>
+        {complete && <button className="quiet" onClick={() => setEditing(!editing)}>{editing ? 'Klaar' : 'Wijzig'}</button>}
+      </div>
+      {editing && <div className="checks">
         <Choice label="Slaap" options={[{ id: 'goed', label: 'Goed' }, { id: 'slecht', label: 'Slecht' }]} value={check?.sleep} onChange={(sleep) => set({ sleep })} />
         <Choice label="Benen" options={[{ id: 'fris', label: 'Fris' }, { id: 'zwaar', label: 'Zwaar' }]} value={check?.legs} onChange={(legs) => set({ legs })} />
         <Choice label="Pijn" options={[{ id: 'nee', label: 'Nee' }, { id: 'ja', label: 'Ja' }]} value={check?.pain} onChange={(pain) => set({ pain })} />
         <Choice label="Ziek" options={[{ id: 'nee', label: 'Nee' }, { id: 'ziek', label: 'Ziek' }, { id: 'koorts', label: 'Koorts' }]} value={check?.sick} onChange={(sick) => set({ sick })} />
-      </div>
+      </div>}
       <div aria-live="polite">
         {advice && (
           <div className={`advice ${advice.level}`}>
@@ -110,13 +118,21 @@ function DailyCard() {
   const { averageSteps, commutes } = weekSummary(days, now)
   const tips = foodTips(sessionsOn(plan, now), sessionsOn(plan, addDays(now, 1)))
   const earlier = days.filter((d) => d.food && d.date < now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  const set = (change: Partial<DayLog>) => saveDay({ ...day, date: now, ...change })
+  const set = (change: Partial<DayLog>) => saveDay(change)
 
   const saveSteps = () => {
-    const clean = steps.replace(/[.\s]/g, '')
-    const n = clean ? parseNumber(clean) : undefined
-    if (n === null || (n !== undefined && (n > 200_000 || !Number.isInteger(n)))) return toast('Vul je stappen in als getal.')
+    const n = steps.trim() ? parseSteps(steps) : undefined
+    if (n === null) return toast('Vul je stappen in als getal.')
     if (n !== day?.steps) set({ steps: n })
+  }
+  /** De iPhone-opdracht kopieert je stappen uit Gezondheid. Een webapp mag die niet zelf lezen. */
+  const pasteSteps = async () => {
+    const text = await navigator.clipboard?.readText().catch(() => null)
+    const n = text ? parseSteps(text) : null
+    if (n === null) return toast('Geen stappen gevonden. Start eerst je opdracht en tik dan op plakken.')
+    if (!(await set({ steps: n }))) return
+    setSteps(String(n))
+    toast(`${n.toLocaleString('nl-NL')} stappen opgeslagen.`)
   }
   return (
     <>
@@ -132,6 +148,7 @@ function DailyCard() {
             <span>Naar werk gefietst</span>
           </label>
         </div>
+        <button onClick={pasteSteps}>Plak stappen uit Gezondheid</button>
         <progress max={STEP_GOAL} value={Math.min(day?.steps ?? 0, STEP_GOAL)} aria-label={`Stappen van ${STEP_GOAL}`} />
         <p className="muted">
           {(day?.steps ?? 0) >= STEP_GOAL ? 'Je 7.500 stappen zijn binnen. ' : `Doel: ${STEP_GOAL.toLocaleString('nl-NL')} stappen. `}
