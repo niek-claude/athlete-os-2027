@@ -1,6 +1,5 @@
 import type { IconName } from '../components/Icon'
 import { overload, usualPace, weekLoad } from './belasting'
-import { PROTEIN_MEALS } from './dagelijks'
 import { addDays, weekday } from './dates'
 import { isRun } from './logboek'
 import { weekOf, type Plan } from './plan'
@@ -78,7 +77,7 @@ export function listBadges(data: AppData, plan: Plan, now: ISODate): Badge[] {
     ...make('fiets-25', 'gewoonte', 'bike', t('Vaste fietser', 'Regular cyclist'), t('Fiets 25 ritten van of naar je werk.', 'Cycle 25 rides to or from work.'), rides, 25, 'bike'),
     ...make('kracht-5', 'gewoonte', 'weight', t('Sterk begin', 'Strong start'), t('Doe 5 keer kracht.', 'Do strength 5 times.'), strength, 5),
     ...make('kracht-20', 'gewoonte', 'weight', t('IJzersterk', 'Iron strong'), t('Doe 20 keer kracht.', 'Do strength 20 times.'), strength, 20),
-    ...make('eiwit-10', 'gewoonte', 'check', t('Goed gevoed', 'Well fed'), t('Eet 10 dagen eiwit bij elke maaltijd.', 'Have protein at every meal on 10 days.'), count((d) => PROTEIN_MEALS.every((m) => d.protein?.includes(m.id))), 10, 'protein'),
+    ...make('voeding-10', 'gewoonte', 'check', t('Goed bijgehouden', 'Well tracked'), t('Vul 10 dagen je kcal in. Hoeveel maakt niet uit.', 'Fill in your kcal on 10 days. The amount does not matter.'), count((d) => d.kcal && Object.keys(d.kcal).length), 10, 'kcal'),
     ...make('dagboek-10', 'gewoonte', 'edit', t('Schrijver', 'Writer'), t('Schrijf 10 keer in je dagboek.', 'Write in your diary 10 times.'), count((d) => d.note), 10),
 
     ...make('rust', 'slim', 'moon', t('Op tijd gestopt', 'Stopped in time'), t('Neem rust op een dag met pijn of ziekte.', 'Rest on a day with pain or illness.'), unwell.filter((c) => !logs.some((l) => l.date === c.date)).length, 1),
@@ -88,7 +87,7 @@ export function listBadges(data: AppData, plan: Plan, now: ISODate): Badge[] {
   ]
 }
 
-export const BADGE_IDS = ['eerste-training', 'km-5', 'km-10', 'km-21', 'km-42', 'eerste-trail', 'water-10', 'water-50', 'stappen-10', 'stappen-50', 'fiets-25', 'kracht-5', 'kracht-20', 'eiwit-10', 'dagboek-10', 'rust', 'lichter', 'dagcheck-10', 'balans-4']
+export const BADGE_IDS = ['eerste-training', 'km-5', 'km-10', 'km-21', 'km-42', 'eerste-trail', 'water-10', 'water-50', 'stappen-10', 'stappen-50', 'fiets-25', 'kracht-5', 'kracht-20', 'voeding-10', 'dagboek-10', 'rust', 'lichter', 'dagcheck-10', 'balans-4']
 
 /** De badge die het dichtst bij is, als je al begonnen bent. */
 export const nextBadge = (badges: Badge[]): Badge | null =>

@@ -22,6 +22,13 @@ export function parseSteps(s: string): number | null {
   return n === null || n > 200_000 ? null : Math.round(n)
 }
 
+/** Kcal van een hele dag: een geheel getal tot 10.000. */
+export const MAX_KCAL = 10_000
+export function parseKcal(s: string): number | null {
+  const text = s.replace(/\s*kcal$/i, '').trim().replace(/[.,](?=\d{3}$)/, '')
+  return /^\d+$/.test(text) && Number(text) > 0 && Number(text) <= MAX_KCAL ? Number(text) : null
+}
+
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Getal zoals je het in een invoerveld typt. */

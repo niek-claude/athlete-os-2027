@@ -39,12 +39,11 @@ describe('trends uit je cijfers en meldingen', () => {
     expect(ids(days({ steps: 5000 }))).toEqual(['stappen'])
     expect(ids(days({ noSweets: false }))).toEqual(['snoep'])
     expect(ids(days({ water: 1000 }))).toEqual(['water'])
-    expect(ids(days({ protein: ['lunch'] }))).toEqual(['voeding'])
-    expect(ids(days({ kcal: { ontbijt: 300, lunch: 400, avondeten: 500 } }))).toEqual(['voeding'])
+    expect(ids(days({ kcal: { totaal: 1200 } }))).toEqual(['voeding'])
   })
   it('telt leeg, gehaald, half ingevuld en vandaag niet als klacht', () => {
     expect(ids(days({}))).toEqual([])
-    expect(ids(days({ steps: 7500, noSweets: true, water: 2500, protein: ['ontbijt', 'lunch', 'avondeten'], kcal: { ontbijt: 400 } }))).toEqual([])
+    expect(ids(days({ steps: 7500, noSweets: true, water: 2500, kcal: { ontbijt: 400 } }))).toEqual([])
     expect(ids(days({ steps: 5000 }, 0))).toEqual([])
   })
   it('zet klachten aan je lijf vóór gewoontes', () => {
@@ -65,13 +64,12 @@ describe('trends uit je cijfers en meldingen', () => {
 
 describe('tip voor nu', () => {
   const s = defaultSettings
-  const ok = { date: now, water: 2500, protein: ['lunch' as const] }
+  const ok = { date: now, water: 2500 }
   it('past bij het moment van de dag', () => {
     expect(tipForNow(undefined, undefined, 8, s, false)).toBeNull()
     expect(tipForNow({ date: now, water: 250 }, undefined, 14, s, false)).toMatch(/250 ml water/)
     expect(tipForNow({ ...ok, steps: 5000 }, undefined, 16, s, false)).toBe('Nog 2.500 stappen. Dat is ongeveer 25 minuten wandelen.')
     expect(tipForNow(ok, undefined, 15, s, true)).toMatch(/snoepmoment/)
-    expect(tipForNow({ ...ok, protein: [] }, undefined, 17, s, false)).toMatch(/eiwit/)
     expect(tipForNow({ ...ok, steps: 8000 }, undefined, 16, s, false)).toBeNull()
   })
   it('stuurt je niet wandelen met pijn of als je ziek bent', () => {

@@ -1,15 +1,6 @@
 import { addDays, weekday } from './dates'
-import type { DayLog, ISODate, MealId, Settings, Supplement, TrackId } from './types'
+import type { DayLog, ISODate, Settings, Supplement, TrackId } from './types'
 import { t } from './taal'
-
-export const MEALS: { id: MealId; label: string }[] = [
-  { id: 'ontbijt', get label() { return t('Ontbijt', 'Breakfast') } },
-  { id: 'lunch', get label() { return t('Lunch', 'Lunch') } },
-  { id: 'avondeten', get label() { return t('Avondeten', 'Dinner') } },
-  { id: 'tussendoor', get label() { return t('Tussendoor', 'Snacks') } },
-]
-/** Bij deze maaltijden houd je eiwit bij. */
-export const PROTEIN_MEALS = MEALS.filter((m) => m.id !== 'tussendoor')
 
 export const DEFAULT_SUPPLEMENTS: Supplement[] = [
   { id: 'vitamine-d', label: 'Vitamine D' },
@@ -21,8 +12,7 @@ export const supplementLabel = (x: Supplement) => (x.id === 'vitamine-d' && x.la
 export const TRACKS: { id: TrackId; label: string }[] = [
   { id: 'water', get label() { return t('Water', 'Water') } },
   { id: 'steps', get label() { return t('Stappen', 'Steps') } },
-  { id: 'kcal', get label() { return t('Voeding: kcal', 'Food: kcal') } },
-  { id: 'protein', get label() { return t('Voeding: eiwit', 'Food: protein') } },
+  { id: 'kcal', get label() { return t('Voeding (kcal)', 'Food (kcal)') } },
   { id: 'supplements', get label() { return t('Supplementen', 'Supplements') } },
   { id: 'weight', get label() { return t('Gewicht', 'Weight') } },
   { id: 'bike', get label() { return t('Fietsen naar werk', 'Cycling to work') } },
@@ -52,15 +42,11 @@ export function losesFast(days: DayLog[], now: ISODate): boolean {
   return averageWeight(days, now)! < averageWeight(days, before)! * 0.99
 }
 
-/** Totaal van de ingevulde maaltijden, of null als er nog niets staat. */
+/** Kcal van de dag, of null als er nog niets staat. */
 export function totalKcal(day: DayLog | undefined): number | null {
   const values = Object.values(day?.kcal ?? {})
   return values.length ? values.reduce((a, b) => a + b, 0) : null
 }
-
-/** Laatst ingevulde waarde voor een maaltijd, om met één tik over te nemen. */
-export const lastKcal = (days: DayLog[], meal: MealId, before: ISODate): number | undefined =>
-  days.filter((d) => d.date < before && d.kcal?.[meal]).sort((a, b) => b.date.localeCompare(a.date))[0]?.kcal?.[meal]
 
 /** Eerdere versies kenden één vinkje voor heen en terug samen. */
 export function normalizeDay({ commute, ...day }: DayLog & { commute?: boolean }): DayLog {
@@ -70,7 +56,6 @@ export function normalizeDay({ commute, ...day }: DayLog & { commute?: boolean }
 export interface DayStatus {
   date: ISODate
   kcal: number | null
-  protein: boolean
   steps: boolean
   /** null op een dag waarop je niet naar werk fietst. */
   bike: boolean | null
@@ -88,7 +73,6 @@ export function weekStatus(days: DayLog[], now: ISODate, settings: Pick<Settings
     return {
       date,
       kcal: totalKcal(d),
-      protein: PROTEIN_MEALS.every((m) => d?.protein?.includes(m.id)),
       steps: (d?.steps ?? 0) >= settings.stepGoal,
       bike: d?.bikeTo && d.bikeBack ? true : settings.bikeDays.includes(i) ? false : null,
       water: (d?.water ?? 0) >= settings.waterGoal,

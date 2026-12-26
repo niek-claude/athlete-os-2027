@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { EAT_ON_ROUTE_KM } from '../data/voeding'
-import { PROTEIN_MEALS, WEIGHT, averageWeight, losesFast, supplementLabel, totalKcal, weekSummary } from '../lib/dagelijks'
+import { WEIGHT, averageWeight, losesFast, supplementLabel, totalKcal, weekSummary } from '../lib/dagelijks'
 import { addDays, weekday } from '../lib/dates'
-import { formatKm, formatWater, inputNumber, parseNumber, parseSteps } from '../lib/format'
+import { formatKm, formatWater, inputNumber, parseKcal, parseNumber, parseSteps } from '../lib/format'
 import { sessionsOn } from '../lib/plan'
-import type { ISODate, MealId } from '../lib/types'
+import type { ISODate } from '../lib/types'
 import { useStore } from '../store'
 import { Check } from './Check'
 import { Choice } from './Choice'
-import { FoodSheet } from './FoodSheet'
-import { Icon } from './Icon'
 import { WaterMeter } from './WaterButton'
 import { num, t } from '../lib/taal'
 
@@ -43,8 +41,7 @@ function DaySummary() {
     [track.weight, t('Gewicht', 'Weight'), day?.weight ? `${formatKm(day.weight)} kg` : '-'],
     [track.supplements && settings.supplements.length > 0, t('Supplementen', 'Supplements'), of(settings.supplements.filter((x) => day?.supplements?.includes(x.id)).length, settings.supplements.length)],
     [track.water, t('Water', 'Water'), formatWater(day?.water ?? 0)],
-    [track.kcal, t('Voeding', 'Food'), `${num(totalKcal(day) ?? 0)} kcal`],
-    [track.protein, t('Eiwit', 'Protein'), of(day?.protein?.length ?? 0, PROTEIN_MEALS.length)],
+    [track.kcal, t('Voeding', 'Food'), totalKcal(day) === null ? '-' : `${num(totalKcal(day)!)} kcal`],
     [track.steps, t('Stappen', 'Steps'), day?.steps === undefined ? '-' : num(day.steps)],
     [track.sweets, t('Snoepen', 'Sweets'), day?.noSweets === undefined ? '-' : day.noSweets ? t('Nee', 'No') : t('Ja', 'Yes')],
   ]
@@ -60,12 +57,12 @@ function DayFields({ date }: { date: ISODate }) {
   useEffect(() => setSteps(day?.steps?.toString() ?? ''), [day?.steps])
   useEffect(() => setWeight(inputNumber(day?.weight)), [day?.weight])
   const average = averageWeight(days, date)
-  const [eating, setEating] = useState(false)
   const kcal = totalKcal(day)
+  const [eaten, setEaten] = useState(kcal?.toString() ?? '')
+  useEffect(() => setEaten(kcal?.toString() ?? ''), [kcal])
   const { track } = settings
   const bike = track.bike && Boolean(settings.bikeDays.includes(weekday(date)) || day?.bikeTo || day?.bikeBack)
   const supplements = track.supplements && settings.supplements.length > 0
-  const food = track.kcal || track.protein
   const long = sessionsOn(plan, date).some((s) => (s.km ?? 0) >= EAT_ON_ROUTE_KM)
 
   const saveSteps = () => {
@@ -91,9 +88,10 @@ function DayFields({ date }: { date: ISODate }) {
     const rest = (day?.supplements ?? []).filter((x) => x !== id)
     saveDay({ supplements: on ? [...rest, id] : rest }, date)
   }
-  const setProtein = (meal: MealId, on: boolean) => {
-    const rest = (day?.protein ?? []).filter((m) => m !== meal)
-    saveDay({ protein: on ? [...rest, meal] : rest }, date)
+  const saveKcal = () => {
+    const n = eaten.trim() ? parseKcal(eaten) : undefined
+    if (n === null) return toast(t('Vul het totaal van de dag in, bijvoorbeeld 2100.', 'Enter the total for the day, for example 2100.'))
+    if (n !== (kcal ?? undefined)) saveDay({ kcal: n === undefined ? undefined : { totaal: n } }, date)
   }
 
   return (
@@ -117,27 +115,14 @@ function DayFields({ date }: { date: ISODate }) {
         <legend>{t('Fietsen', 'Cycling')}</legend>
         <Check label={t('Heen op de fiets', 'Cycled to work')} checked={day?.bikeTo ?? false} onChange={(bikeTo) => saveDay({ bikeTo }, date)} />
       </fieldset>}
-      {(food || bike || track.water) && <h3 className="day-part">{t('Overdag', 'Daytime')}</h3>}
-      {food && <div>
-        <h4>{t('Voeding', 'Food')}</h4>
-        {track.kcal && <button className="meter" onClick={() => setEating(true)}>
-          <span><strong>{num(kcal ?? 0)}</strong> {t('van', 'of')} {num(settings.kcalGoal)} kcal</span>
-          <Icon name="plus" />
-          <progress max={settings.kcalGoal} value={Math.min(kcal ?? 0, settings.kcalGoal)} aria-hidden="true" />
-        </button>}
-        {track.protein && <fieldset className="checks-row sub">
-          <legend>{t('Eiwit gegeten bij', 'Protein eaten at')}</legend>
-          {PROTEIN_MEALS.map((m) => <Check key={m.id} label={m.label} checked={day?.protein?.includes(m.id) ?? false} onChange={(v) => setProtein(m.id, v)} />)}
-        </fieldset>}
-        {long && <p className="note">{t(`Lange loop op deze dag. Eet gerust meer dan ${num(settings.kcalGoal)} kcal, je lijf heeft het nodig.`, `Long run on this day. Feel free to eat more than ${num(settings.kcalGoal)} kcal, your body needs it.`)}</p>}
-      </div>}
+      {(bike || track.water) && <h3 className="day-part">{t('Overdag', 'Daytime')}</h3>}
       {track.water && date === now && <WaterMeter />}
       {track.water && date !== now && <p className="muted">{t(`Water: ${formatWater(day?.water ?? 0)} van ${formatWater(settings.waterGoal)}.`, `Water: ${formatWater(day?.water ?? 0)} of ${formatWater(settings.waterGoal)}.`)}</p>}
       {bike && <fieldset className="checks-row">
         <legend>{t('Fietsen', 'Cycling')}</legend>
         <Check label={t('Terug op de fiets', 'Cycled back')} checked={day?.bikeBack ?? false} onChange={(bikeBack) => saveDay({ bikeBack }, date)} />
       </fieldset>}
-      {(track.steps || track.sweets) && <h3 className="day-part">{t('Avond', 'Evening')}</h3>}
+      {(track.steps || track.kcal || track.sweets) && <h3 className="day-part">{t('Avond', 'Evening')}</h3>}
       {track.steps && <div>
         <div className="row">
           <label className="field">
@@ -149,12 +134,21 @@ function DayFields({ date }: { date: ISODate }) {
         <progress max={settings.stepGoal} value={Math.min(day?.steps ?? 0, settings.stepGoal)} aria-label={t(`Stappen van ${settings.stepGoal}`, `Steps out of ${settings.stepGoal}`)} />
         {(day?.steps ?? 0) >= settings.stepGoal && <p className="muted">{t(`Je ${num(settings.stepGoal)} stappen zijn binnen.`, `You reached your ${num(settings.stepGoal)} steps.`)}</p>}
       </div>}
+      {track.kcal && <div>
+        <div className="row">
+          <label className="field">
+            {t('Voeding (kcal, hele dag)', 'Food (kcal, whole day)')}
+            <input inputMode="numeric" autoComplete="off" placeholder={num(settings.kcalGoal)} value={eaten} onChange={(e) => setEaten(e.target.value)} onBlur={saveKcal} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+          </label>
+          <p className="aside"><strong>{num(settings.kcalGoal)}</strong><br /><span className="muted">{t('je richtlijn', 'your guideline')}</span></p>
+        </div>
+        {long && <p className="note">{t(`Lange loop op deze dag. Eet gerust meer dan ${num(settings.kcalGoal)} kcal, je lijf heeft het nodig.`, `Long run on this day. Feel free to eat more than ${num(settings.kcalGoal)} kcal, your body needs it.`)}</p>}
+      </div>}
       {track.sweets && <fieldset className="checks-row">
         <legend>{t('Snoepen', 'Sweets')}</legend>
         <Check label={t('Niet gesnoept', 'No sweets')} checked={day?.noSweets === true} onChange={(on) => saveDay({ noSweets: on || undefined }, date)} />
         <Check label={t('Wel gesnoept', 'Had sweets')} checked={day?.noSweets === false} onChange={(on) => saveDay({ noSweets: on ? false : undefined }, date)} />
       </fieldset>}
-      {eating && <FoodSheet date={date} onClose={() => setEating(false)} />}
     </div>
   )
 }

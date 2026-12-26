@@ -1,5 +1,6 @@
 import { addDays, weekday } from '../lib/dates'
 import { weakest, weekScore } from '../lib/score'
+import { currentFocus } from '../lib/terugblik'
 import { useStore } from '../store'
 import { t } from '../lib/taal'
 
@@ -8,9 +9,10 @@ export function ScoreCard() {
   const monday = addDays(now, -weekday(now))
   const week = weekScore(days, checks, now, settings)
   // De zondag van vorige week is voorbij, dus telt daar alles mee.
-  const last = weekScore(days.filter((d) => d.date < monday), checks, addDays(monday, -1), settings)
+  const last = weekScore(days.filter((d) => d.date < monday), checks, addDays(monday, -1), settings, true)
   const trainings = logs.filter((l) => l.date >= monday && l.date <= now).length
   const focus = weakest(week)
+  const chosen = currentFocus({ checks, settings }, week, now)
   return (
     <section className="card score">
       <h2>{t('Zo gaat het deze week', 'How this week is going')}</h2>
@@ -27,8 +29,9 @@ export function ScoreCard() {
         <dl>{week.goals.map((g) => <div key={g.id}><dt>{g.label}</dt><dd>{g.done} {t('van', 'of')} {g.counted}</dd></div>)}</dl>
       )}
       {trainings > 0 && <p><strong>{trainings} {trainings === 1 ? t('training', 'session') : t('trainingen', 'sessions')}</strong> {t('gedaan deze week', 'done this week')}.</p>}
-      {focus && <p className="note">{t(`Hier win je het meest: ${focus.label.toLowerCase()}.`, `Most to gain here: ${focus.label.toLowerCase()}.`)}</p>}
-      <small className="muted">{t('Alleen wat je invult telt. Voeding is gehaald met eiwit bij elke maaltijd. Kcal, gewicht en gemiste trainingen tellen niet mee.', 'Only what you fill in counts. Food is met with protein at every meal. Kcal, weight and missed sessions do not count.')}</small>
+      {chosen && <p className="note"><strong>{t('Hier let je op', 'Your focus')}: {chosen.label.toLowerCase()}.</strong> {chosen.done > 0 && t(`Al ${chosen.done} ${chosen.done === 1 ? 'dag' : 'dagen'} gelukt.`, `Done on ${chosen.done} ${chosen.done === 1 ? 'day' : 'days'} so far.`)}</p>}
+      {!chosen && focus && <p className="note">{t(`Hier win je het meest: ${focus.label.toLowerCase()}.`, `Most to gain here: ${focus.label.toLowerCase()}.`)}</p>}
+      <small className="muted">{t('Alleen wat je invult telt. Kcal, gewicht en gemiste trainingen tellen niet mee.', 'Only what you fill in counts. Kcal, weight and missed sessions do not count.')}</small>
     </section>
   )
 }

@@ -14,7 +14,13 @@ describe('vragen op Vandaag', () => {
   })
   it('vraagt in de avond naar de rest van de dag', () => {
     expect(ask({ hour: 21, check, trainingOpen: true, day: { date: now, weight: 80, supplements: s.supplements.map((x) => x.id) } }))
-      .toEqual(['fiets-heen', 'eiwit-ontbijt', 'eiwit-lunch', 'fiets-terug', 'training', 'eiwit-avondeten', 'stappen', 'snoep', 'dagboek'])
+      .toEqual(['fiets-heen', 'fiets-terug', 'training', 'stappen', 'voeding', 'snoep', 'dagboek'])
+  })
+  it('vraagt je kcal één keer, aan het eind van de dag, en anders de dag erna', () => {
+    expect(ask({ hour: 19, check })).not.toContain('voeding')
+    expect(ask({ hour: 20, check, day: { date: now, kcal: { totaal: 2100 } } })).not.toContain('voeding')
+    expect(ask({ check, yesterday: { date: '2027-03-02', water: 500 } })).toContain('voeding-gisteren')
+    expect(ask({ check, yesterday: { date: '2027-03-02', kcal: { lunch: 500 } } })).not.toContain('voeding-gisteren')
   })
   it('vraagt niets dubbel, niets wat uit staat en niets wat je oversloeg', () => {
     expect(ask({ check, day: { date: now, answered: ['gewicht', 'supplementen'] } })).toEqual([])
@@ -60,9 +66,9 @@ describe('alles ging goed', () => {
     expect(goodOptions(['slaap', 'gewicht', 'training', 'stappen', 'snoep', 'morgen', 'dagboek']).map((x) => x.id)).toEqual(['slaap', 'snoep'])
   })
   it('vult precies in wat aangevinkt is en houdt wat er al stond', () => {
-    const r = applyGood(['slaap', 'supplementen', 'eiwit-lunch', 'fiets-terug'], { date: now, protein: ['ontbijt'], supplements: ['eigen'] }, s.supplements)
+    const r = applyGood(['slaap', 'supplementen', 'fiets-terug'], { date: now, supplements: ['eigen'] }, s.supplements)
     expect(r.check).toEqual({ sleep: 'goed' })
-    expect(r.today).toEqual({ supplements: ['eigen', 'vitamine-d', 'creatine', 'omega'], bikeBack: true, protein: ['ontbijt', 'lunch'] })
+    expect(r.today).toEqual({ supplements: ['eigen', 'vitamine-d', 'creatine', 'omega'], bikeBack: true })
     expect(r.yesterday).toEqual({})
   })
 })

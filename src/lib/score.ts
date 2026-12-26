@@ -1,10 +1,9 @@
-import { PROTEIN_MEALS } from './dagelijks'
 import { addDays, weekday } from './dates'
 import type { DayCheck, DayLog, ISODate, Settings, TrackId } from './types'
 import { t } from './taal'
 
 export interface GoalScore {
-  id: TrackId
+  id: Exclude<TrackId, 'weight' | 'kcal'>
   label: string
   done: number
   counted: number
@@ -28,10 +27,9 @@ type Rule = (d: DayLog, s: ScoreSettings, unwell: boolean) => boolean | null
  * Calorieën, gewicht en gemiste trainingen tellen bewust niet mee: minder eten
  * of doorlopen met pijn mag nooit punten opleveren.
  */
-const GOALS: { id: TrackId; label: string; rule: Rule }[] = [
+const GOALS: { id: GoalScore['id']; label: string; rule: Rule }[] = [
   { id: 'water', get label() { return t('Water', 'Water') }, rule: (d, s) => (d.water === undefined ? null : d.water >= s.waterGoal) },
   { id: 'steps', get label() { return t('Stappen', 'Steps') }, rule: (d, s, unwell) => (d.steps === undefined ? null : d.steps >= s.stepGoal || (unwell ? null : false)) },
-  { id: 'protein', get label() { return t('Voeding', 'Food') }, rule: (d) => (d.protein === undefined ? null : PROTEIN_MEALS.every((m) => d.protein!.includes(m.id))) },
   { id: 'supplements', get label() { return t('Supplementen', 'Supplements') }, rule: (d, s) => (d.supplements === undefined || !s.supplements.length ? null : s.supplements.every((x) => d.supplements!.includes(x.id))) },
   { id: 'sweets', get label() { return t('Niet snoepen', 'No sweets') }, rule: (d) => d.noSweets ?? null },
   {
@@ -43,8 +41,8 @@ const GOALS: { id: TrackId; label: string; rule: Rule }[] = [
   },
 ]
 
-/** Score van de week waar `now` in valt. Vandaag telt alleen mee wat al gelukt is. */
-export function weekScore(days: DayLog[], checks: DayCheck[], now: ISODate, settings: ScoreSettings): WeekScore {
+/** Score van de week waar `now` in valt. Vandaag telt alleen mee wat al gelukt is, tenzij die dag voorbij is. */
+export function weekScore(days: DayLog[], checks: DayCheck[], now: ISODate, settings: ScoreSettings, past = false): WeekScore {
   const from = addDays(now, -weekday(now))
   const week = days.filter((d) => d.date >= from && d.date <= now)
   const goals = GOALS.filter((g) => settings.track[g.id]).map(({ id, label, rule }) => {
@@ -52,7 +50,7 @@ export function weekScore(days: DayLog[], checks: DayCheck[], now: ISODate, sett
       const check = checks.find((c) => c.date === d.date)
       const unwell = check?.pain === 'ja' || check?.sick === 'ziek' || check?.sick === 'koorts'
       const result = rule(d, settings, unwell)
-      return d.date === now && !result ? null : result
+      return d.date === now && !past && !result ? null : result
     }).filter((r) => r !== null)
     return { id, label, done: results.filter(Boolean).length, counted: results.length }
   }).filter((g) => g.counted > 0)

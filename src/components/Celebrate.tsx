@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { listBadges, type Badge } from '../lib/badges'
-import { PROTEIN_MEALS } from '../lib/dagelijks'
 import { t } from '../lib/taal'
 import { useStore } from '../store'
 import { Medal } from './Badges'
@@ -38,7 +37,6 @@ export function Celebrate() {
   const done = {
     water: settings.track.water && (day?.water ?? 0) >= settings.waterGoal,
     steps: settings.track.steps && (day?.steps ?? 0) >= settings.stepGoal,
-    protein: settings.track.protein && PROTEIN_MEALS.every((m) => day?.protein?.includes(m.id)),
     logs: logs.length,
     now,
   }
@@ -50,11 +48,10 @@ export function Celebrate() {
     const text = done.logs === old.logs + 1 ? t('Training binnen. Goed bezig.', 'Session done. Nice work.')
       : done.water && !old.water ? t('Je water voor vandaag is binnen.', 'You reached your water for today.')
       : done.steps && !old.steps ? t('Je stappen voor vandaag zijn binnen.', 'You reached your steps for today.')
-      : done.protein && !old.protein ? t('Eiwit bij elke maaltijd. Mooi.', 'Protein at every meal. Nice.')
       : null
     if (text) setQueue((q) => [...q, { text }])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done.water, done.steps, done.protein, done.logs, now])
+  }, [done.water, done.steps, done.logs, now])
 
   const party = queue[0]
   useEffect(() => {

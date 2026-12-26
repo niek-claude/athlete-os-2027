@@ -248,7 +248,7 @@ body:has(.water-button) .toast { bottom: calc(134px + env(safe-area-inset-bottom
 .day-summary { grid-column: 1 / -1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: .95rem; font-weight: 400; }
 .day-summary b { white-space: nowrap; }
 .day-summary > span { display: flex; justify-content: space-between; gap: 6px; }
-.long-tips > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; font-weight: 700; }
+.long-tips > summary { min-height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; list-style: none; font-weight: 700; }
 .long-tips > summary::-webkit-details-marker { display: none; }
 .long-tips > summary::after { content: ''; width: 10px; height: 10px; margin-right: 6px; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .long-tips[open] > summary::after { transform: rotate(-135deg); }
@@ -265,6 +265,17 @@ body:has(.water-button) .toast { bottom: calc(134px + env(safe-area-inset-bottom
 .water-ring circle { fill: none; stroke: var(--line); stroke-width: 4; }
 .water-ring .full { stroke: var(--accent); stroke-linecap: butt; transition: stroke-dasharray .3s; }
 .water-ring .icon { width: 20px; height: 20px; }
+
+.plan-month { border-bottom: 1px solid var(--line); }
+.plan-month > summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; min-height: 68px; line-height: 1.3; cursor: pointer; list-style: none; }
+.plan-month > summary::-webkit-details-marker { display: none; }
+.plan-month > summary::after { content: ''; width: 10px; height: 10px; margin-right: 6px; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.plan-month[open] > summary::after { transform: rotate(-135deg); }
+.plan-month > summary b { font: 800 1.5rem/1.1 Kop, Impact, sans-serif; }
+.plan-month > summary strong small { color: var(--muted); font-weight: 400; }
+.plan-month.goal > summary b { color: var(--accent-text); }
+.plan-month .weeks { padding: 0 0 12px 12px; }
+.stack { display: grid; gap: 10px; }
 
 /* Het jaar als berglandschap */
 .year { display: grid; gap: 12px; }
@@ -292,12 +303,12 @@ body:has(.water-button) .toast { bottom: calc(134px + env(safe-area-inset-bottom
 .key-original::before { content: ''; width: 18px; border-top: 2px dashed currentColor; }
 .key-run::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #fff6ee; border: 2px solid #1f0f26; }
 
-.weeks details { border-bottom: 1px solid var(--line); }
-.weeks summary { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; min-height: 60px; padding: 6px 0; line-height: 1.25; cursor: pointer; list-style: none; }
-.weeks summary::-webkit-details-marker { display: none; }
+.weeks > details { border-bottom: 1px solid var(--line); }
+.weeks > details > summary { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; min-height: 60px; padding: 6px 0; line-height: 1.25; cursor: pointer; list-style: none; }
+.weeks > details > summary::-webkit-details-marker { display: none; }
 .week-no { font: 800 1.9rem/1 Kop, Impact, sans-serif; color: var(--muted); }
-.weeks .goal .week-no, .weeks .goal summary strong { color: var(--accent-text); }
-.weeks summary strong { font: 800 1.5rem/1 Kop, Impact, sans-serif; }
+.weeks .goal .week-no, .weeks > .goal > summary strong { color: var(--accent-text); }
+.weeks > details > summary strong { font: 800 1.5rem/1 Kop, Impact, sans-serif; }
 .sessions { display: grid; gap: 8px; padding: 4px 0 16px 50px; }
 .sessions li { display: grid; grid-template-columns: 74px 1fr auto; gap: 8px; font-size: .95rem; line-height: 1.3; }
 .week-note { padding: 0 0 12px 50px; font-size: .95rem; }
@@ -334,7 +345,7 @@ body:has(.water-button) .toast { bottom: calc(134px + env(safe-area-inset-bottom
 .logs button > span:first-child { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
 .log-numbers { display: grid; justify-items: end; font-weight: 650; white-space: nowrap; }
 .logs .icon { width: 20px; height: 20px; color: var(--muted); }
-details:not(.weeks details) summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+details:not(.weeks details, .plan-month) > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .card details ul { display: grid; gap: 6px; }
 
 @media (prefers-reduced-motion: no-preference) {

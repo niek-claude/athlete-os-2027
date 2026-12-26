@@ -11,6 +11,7 @@ import { DailyCard } from '../components/DailyCard'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
+import { BackupCard, ReviewCard } from '../components/WeekCards'
 import { WaterButton } from '../components/WaterButton'
 import { PLAN_START } from '../data/schema'
 import { foodTips } from '../data/voeding'
@@ -79,6 +80,8 @@ export function Vandaag() {
       </section>
       <button className="wide" onClick={() => setLogging({})}><Icon name="plus" /> {t('Andere training loggen', 'Log another session')}</button>
 
+      <ReviewCard />
+      <BackupCard />
       <LongRunTips className="card" sessions={[...planned, ...tomorrow]} />
       {(advice || !asking) && <CheckCard key={`check-${now}-${checked}`} check={check} />}
       {tip && <p className="tip"><strong>{t('Tip voor nu.', 'Tip for now.')}</strong> {tip}</p>}

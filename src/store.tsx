@@ -93,6 +93,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Vóór het schema en alle schermen, zodat die meteen in de juiste taal staan.
   const lang = settings?.lang ?? 'nl'
   setLang(lang)
+  // Vraagt de browser om je gegevens niet zomaar op te ruimen.
+  useEffect(() => void navigator.storage?.persist?.().catch(() => {}), [])
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])

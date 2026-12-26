@@ -1,6 +1,6 @@
 import { COMPLAINTS, THEMES, TREND_DAYS, type Theme } from '../data/themas'
 import { defaultSettings } from './backup'
-import { PROTEIN_MEALS, totalKcal } from './dagelijks'
+import { totalKcal } from './dagelijks'
 import { addDays, formatDay, formatShort } from './dates'
 import { formatKm, formatWater } from './format'
 import { FEELINGS, sportLabel } from './logboek'
@@ -25,13 +25,12 @@ export function mentions(text: string, theme: Theme): boolean {
 
 /** Klachten die uit je cijfers blijken. Een leeg veld telt nooit als klacht. */
 function fromNumbers(d: DayLog, { track, stepGoal, waterGoal, kcalGoal }: TrendPrefs): string[] {
-  const kcal = totalKcal(d)
-  const allMeals = PROTEIN_MEALS.every((m) => d.kcal?.[m.id])
+  const kcal = d.kcal?.totaal
   return [
     track.steps && d.steps !== undefined && d.steps < stepGoal && 'stappen',
     track.sweets && d.noSweets === false && 'snoep',
     track.water && d.water !== undefined && d.water < waterGoal * LOW_WATER && 'water',
-    ((track.kcal && allMeals && kcal! < kcalGoal * LOW_KCAL) || (track.protein && d.protein !== undefined && d.protein.length <= 1)) && 'voeding',
+    track.kcal && kcal !== undefined && kcal < kcalGoal * LOW_KCAL && 'voeding',
   ].filter((x) => x !== false)
 }
 /** Ruim onder je doel: pas dan is het een signaal. */
@@ -78,7 +77,7 @@ export function buildReport(data: TrendInput, plan: Plan, now: ISODate, prefs: T
     '', t('DAGEN', 'DAYS'),
     ...inRange(data.days).flatMap((d) => {
       const kcal = totalKcal(d)
-      const parts = [d.weight && `${formatKm(d.weight)} kg`, kcal !== null && `${kcal} kcal`, d.water && `${formatWater(d.water)} ${t('water', 'of water')}`, d.steps !== undefined && `${d.steps} ${t('stappen', 'steps')}`, d.noSweets === false && t('gesnoept', 'had sweets'), d.protein && t(`eiwit bij ${d.protein.length} van 3`, `protein at ${d.protein.length} of 3`), d.supplements && `${d.supplements.length} ${t('supplementen', 'supplements')}`, d.complaints?.length && `${t('klachten', 'complaints')}: ${COMPLAINTS.filter((c) => d.complaints!.includes(c.id)).map((c) => c.label.toLowerCase()).join(' + ')}`, d.food && `${t('eten', 'food')}: ${d.food}`, d.note && `${t('dagboek', 'diary')}: ${d.note}`].filter(Boolean)
+      const parts = [d.weight && `${formatKm(d.weight)} kg`, kcal !== null && `${kcal} kcal`, d.water && `${formatWater(d.water)} ${t('water', 'of water')}`, d.steps !== undefined && `${d.steps} ${t('stappen', 'steps')}`, d.noSweets === false && t('gesnoept', 'had sweets'), d.supplements && `${d.supplements.length} ${t('supplementen', 'supplements')}`, d.complaints?.length && `${t('klachten', 'complaints')}: ${COMPLAINTS.filter((c) => d.complaints!.includes(c.id)).map((c) => c.label.toLowerCase()).join(' + ')}`, d.food && `${t('eten', 'food')}: ${d.food}`, d.note && `${t('dagboek', 'diary')}: ${d.note}`].filter(Boolean)
       return parts.length ? [`${formatShort(d.date)}: ${parts.join(', ')}`] : []
     }),
     '', t('TRENDS VOLGENS DE APP', 'TRENDS ACCORDING TO THE APP'),

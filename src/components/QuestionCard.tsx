@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { MEALS, WEIGHT, supplementLabel } from '../lib/dagelijks'
+import { WEIGHT, supplementLabel } from '../lib/dagelijks'
 import { addDays } from '../lib/dates'
-import { parseNumber, parseSteps } from '../lib/format'
+import { parseKcal, parseNumber, parseSteps } from '../lib/format'
 import { sessionsOn } from '../lib/plan'
-import type { BackupPlan, DayCheck, DayLog, MealId, Session, TrainingPlan } from '../lib/types'
+import type { BackupPlan, DayCheck, DayLog, Session, TrainingPlan } from '../lib/types'
 import { BACKUPS, applyGood, goodOptions, type QuestionId } from '../lib/vragen'
 import { useStore } from '../store'
 import { Check } from './Check'
@@ -37,13 +37,7 @@ export function QuestionCard({ questions, session, onLog }: { questions: Questio
   const save = (change: Partial<DayLog> = {}) => saveDay({ ...change, answered: [...(day?.answered ?? []), id] })
   const setCheck = (change: Partial<DayCheck>) => saveCheck({ ...check, date: now, ...change })
   const saveYesterday = (change: Partial<DayLog>) => saveDay(change, addDays(now, -1))
-  const protein = (meal: MealId) => ({
-    title: t(`Zat er eiwit in je ${MEALS.find((m) => m.id === meal)!.label.toLowerCase()}?`, `Did your ${MEALS.find((m) => m.id === meal)!.label.toLowerCase()} include protein?`),
-    options: [
-      { label: t('Ja', 'Yes'), run: () => save({ protein: [...(day?.protein ?? []), meal] }) },
-      { label: t('Nee', 'No'), run: () => save({ protein: day?.protein ?? [] }) },
-    ],
-  })
+  const kcalHint = t('Vul het totaal van de dag in, bijvoorbeeld 2100.', 'Enter the total for the day, for example 2100.')
   const weight = (text: string) => {
     const kg = parseNumber(text.replace(/\s*kg$/i, ''))
     return kg !== null && kg >= WEIGHT.min && kg <= WEIGHT.max ? kg : null
@@ -58,9 +52,8 @@ export function QuestionCard({ questions, session, onLog }: { questions: Questio
     supplementen: { title: t('Welke supplementen nam je?', 'Which supplements did you take?'), body: <Supplements initial={day?.supplements ?? []} items={settings.supplements} onSave={(supplements) => save({ supplements })} /> },
     'stappen-gisteren': { title: t('Hoeveel stappen zette je gisteren?', 'How many steps did you take yesterday?'), body: <NumberAnswer label={t('Stappen gisteren', 'Steps yesterday')} mode="numeric" parse={parseSteps} hint={t('Vul je stappen in als getal.', 'Enter your steps as a number.')} onSave={(n) => saveYesterday({ steps: n })} /> },
     'snoep-gisteren': { title: t('Heb je gisteren gesnoept?', 'Did you have sweets yesterday?'), options: [{ label: t('Nee', 'No'), run: () => saveYesterday({ noSweets: true }) }, { label: t('Ja', 'Yes'), run: () => saveYesterday({ noSweets: false }) }] },
-    'eiwit-ontbijt': protein('ontbijt'),
-    'eiwit-lunch': protein('lunch'),
-    'eiwit-avondeten': protein('avondeten'),
+    'voeding-gisteren': { title: t('Hoeveel kcal at je gisteren?', 'How many kcal did you eat yesterday?'), body: <NumberAnswer label={t('Kcal gisteren', 'Kcal yesterday')} mode="numeric" parse={parseKcal} hint={kcalHint} onSave={(n) => saveYesterday({ kcal: { totaal: n } })} /> },
+    voeding: { title: t('Hoeveel kcal at je vandaag?', 'How many kcal did you eat today?'), body: <NumberAnswer label={t('Kcal vandaag', 'Kcal today')} mode="numeric" parse={parseKcal} hint={kcalHint} onSave={(n) => save({ kcal: { totaal: n } })} /> },
     'fiets-heen': { title: t('Ben je op de fiets naar je werk gegaan?', 'Did you cycle to work?'), options: [{ label: t('Ja', 'Yes'), run: () => save({ bikeTo: true }) }, { label: t('Nee', 'No'), run: () => save() }] },
     'fiets-terug': { title: t('Ben je ook terug gefietst?', 'Did you cycle back too?'), options: [{ label: t('Ja', 'Yes'), run: () => save({ bikeBack: true }) }, { label: t('Nee', 'No'), run: () => save() }] },
     training: { title: t(`Heb je je training gedaan? ${session?.title ?? ''}`, `Did you do your session? ${session?.title ?? ''}`), options: [{ label: t('Ja, log hem', 'Yes, log it'), run: onLog }, { label: t('Vandaag niet', 'Not today'), run: () => save() }] },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { foodTips } from '../src/data/voeding'
 import { defaultSettings } from '../src/lib/backup'
-import { averageWeight, lastKcal, losesFast, normalizeDay, totalKcal, weekStatus, weekSummary } from '../src/lib/dagelijks'
+import { averageWeight, losesFast, normalizeDay, totalKcal, weekStatus, weekSummary } from '../src/lib/dagelijks'
 import { addDays } from '../src/lib/dates'
 import { PLAN_START } from '../src/data/schema'
 import { buildPlan, sessionsOn } from '../src/lib/plan'
@@ -20,22 +20,18 @@ describe('dagelijks', () => {
 })
 
 describe('eten en gewoontes', () => {
-  const day = { date: '2027-01-11', kcal: { ontbijt: 450, lunch: 600 }, protein: ['ontbijt', 'lunch', 'avondeten'] as const, bikeTo: true, water: 2500, steps: 7500, noSweets: true }
-  const days = [{ ...day, protein: [...day.protein] }]
+  const day = { date: '2027-01-11', kcal: { ontbijt: 450, lunch: 600 }, bikeTo: true, water: 2500, steps: 7500, noSweets: true }
+  const days = [day]
   it('telt maaltijden op en onderscheidt niets van nul', () => {
     expect(totalKcal(days[0])).toBe(1050)
     expect(totalKcal({ date: '2027-01-11' })).toBeNull()
   })
-  it('onthoudt je vorige maaltijd', () => {
-    expect(lastKcal(days, 'ontbijt', '2027-01-12')).toBe(450)
-    expect(lastKcal(days, 'ontbijt', '2027-01-11')).toBeUndefined()
-  })
   it('toont per dag wat gelukt is; fietsen telt heen en terug', () => {
     const week = weekStatus(days, '2027-01-13', defaultSettings)
     expect(week).toHaveLength(7)
-    expect(week[0]).toEqual({ date: '2027-01-11', kcal: 1050, protein: true, steps: true, bike: false, water: true, noSweets: true, supplements: false })
+    expect(week[0]).toEqual({ date: '2027-01-11', kcal: 1050, steps: true, bike: false, water: true, noSweets: true, supplements: false })
     expect(week[5]!.bike).toBeNull()
-    expect(week[1]).toMatchObject({ kcal: null, bike: false, protein: false, water: false })
+    expect(week[1]).toMatchObject({ kcal: null, bike: false, water: false })
   })
   it('middelt gewicht over 7 dagen en meldt alleen een snelle daling', () => {
     const series = (step: number) => Array.from({ length: 14 }, (_, i) => ({ date: addDays('2027-01-04', i), weight: 80 + i * step }))

@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import { DecisionList } from '../components/DecisionCard'
 import { Icon } from '../components/Icon'
 import { LongRunTips } from '../components/LongRunCard'
 import { YearChart } from '../components/YearChart'
 import { PLAN_START, RUN_UP_START } from '../data/schema'
-import { formatDate, formatDay, formatDayShort, formatShort } from '../lib/dates'
-import { formatKm } from '../lib/format'
+import { formatDate, formatDay, formatDayShort, formatShort, monthName } from '../lib/dates'
+import { capitalize, formatKm } from '../lib/format'
 import { allSessions, isDone, weekOf } from '../lib/plan'
 import type { PlanWeek, Session } from '../lib/types'
 import { useStore } from '../store'
@@ -13,9 +12,9 @@ import { t } from '../lib/taal'
 
 export function Plan() {
   const { plan, now, settings } = useStore()
-  const [past, setPast] = useState(false)
   const current = Math.max(1, weekOf(now))
-  const before = plan.weeks.filter((w) => w.week < current)
+  // Een week hoort bij de maand van de maandag.
+  const months = [...new Set(plan.weeks.map((w) => w.start.slice(0, 7)))].map((m) => plan.weeks.filter((w) => w.start.startsWith(m)))
   return (
     <>
       <YearChart />
@@ -27,14 +26,25 @@ export function Plan() {
           <SessionList sessions={plan.runUp} />
         </section>
       )}
-      <h2>{t('Weken', 'Weeks')}</h2>
-      {before.length > 0 && <button className="wide" aria-expanded={past} onClick={() => setPast(!past)}>{past ? t('Verberg eerdere weken', 'Hide earlier weeks') : t('Toon eerdere weken', 'Show earlier weeks')}</button>}
-      <div className="weeks">
-        {(past ? plan.weeks : plan.weeks.slice(before.length)).map((w) => <Week key={w.week} week={w} open={w.week === current} />)}
-      </div>
+      <h2>{t('Per maand', 'By month')}</h2>
+      <div>{months.map((weeks) => <Month key={weeks[0]!.start} weeks={weeks} current={current} />)}</div>
       <h2>{t('Keuzemomenten', 'Decisions')}</h2>
       <DecisionList />
     </>
+  )
+}
+
+function Month({ weeks, current }: { weeks: PlanWeek[]; current: number }) {
+  const goals = weeks.flatMap((w) => w.races.filter((r) => r.goal).map((r) => r.name))
+  const first = weeks[0]!
+  return (
+    <details className={`plan-month ${goals.length ? 'goal' : ''}`} open={weeks.some((w) => w.week === current)}>
+      <summary>
+        <span><b>{capitalize(monthName(first.start))}</b><br /><small className="muted">Week {first.week} {t('t/m', 'to')} {weeks.at(-1)!.week}{goals.length > 0 && `, ${goals.join(', ')}`}</small></span>
+        <strong><small>{t('langste', 'longest')}</small> {formatKm(Math.max(...weeks.map((w) => w.longKm)))} km</strong>
+      </summary>
+      <div className="weeks">{weeks.map((w) => <Week key={w.week} week={w} open={w.week === current} />)}</div>
+    </details>
   )
 }
 

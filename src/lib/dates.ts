@@ -48,7 +48,7 @@ const MONTHS_SHORT = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 's
 
 const monthIndex = (d: ISODate) => Number(d.slice(5, 7)) - 1
 export const dayOfMonth = (d: ISODate) => Number(d.slice(8, 10))
-const monthName = (d: ISODate) => t(MONTHS, MONTHS_EN)[monthIndex(d)]!
+export const monthName = (d: ISODate) => t(MONTHS, MONTHS_EN)[monthIndex(d)]!
 export const formatDate = (d: ISODate) => `${dayOfMonth(d)} ${monthName(d)}`
 export const formatShort = (d: ISODate) => `${dayOfMonth(d)} ${t(MONTHS_SHORT[monthIndex(d)]!, MONTHS_EN[monthIndex(d)]!.slice(0, 3))}`
 export const formatDay = (d: ISODate) => `${dayNames()[weekday(d)]} ${formatDate(d)}`

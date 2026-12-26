@@ -53,6 +53,10 @@ Vandaag stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts
 
 Badges staan in `src/lib/badges.ts`. Een week telt voor je reeks bij 4 ingevulde dagen. Een week met pijn of ziekte breekt hem niet. Afstandsbadges tellen alleen lopen die bij je schema passen, en er zijn geen badges voor gewicht of kcal.
 
+## Weekterugblik en back-upherinnering
+
+Zondag vanaf 17 uur (en nog op maandag en dinsdag) staat de weekterugblik op Vandaag (`src/lib/terugblik.ts`). Je kiest één ding om op te letten. Eens per 30 dagen vraagt de app om een back-up (`src/lib/export.ts`).
+
 ## Taal
 
 Nederlands of Engels kies je bovenaan *Instellingen*. In de code staat elke tekst in beide talen naast elkaar: `t('Opslaan', 'Save')` (`src/lib/taal.ts`). Vaste lijsten gebruiken een getter, zodat ze meewisselen.

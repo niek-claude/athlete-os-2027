@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { LIMITS, MAX_SUPPLEMENTS } from '../data/schema'
-import { createBackup, parseBackup } from '../lib/backup'
+import { parseBackup } from '../lib/backup'
+import { exportFile, nextBackup } from '../lib/export'
 import { TRACKS, supplementLabel } from '../lib/dagelijks'
 import { dayNames } from '../lib/dates'
 import { newId } from '../lib/logboek'
@@ -48,21 +49,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     if (daysAreValid(next) && (await saveSettings({ days: next }))) toast(t('Je schema is aangepast.', 'Your plan has been adjusted.'))
   }
 
-  const exportFile = async () => {
-    const f = new File([createBackup({ logs, checks, days: dayLogs, settings })], `athlete-os-export-${now}.json`, { type: 'application/json' })
-    if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer: coarse)').matches) {
-      try {
-        return await navigator.share({ files: [f] })
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return
-      }
-    }
-    const url = URL.createObjectURL(f)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = f.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  const saveFile = async () => {
+    if (await exportFile({ logs, checks, days: dayLogs, settings }, now)) await saveSettings({ backupDue: nextBackup(now) })
   }
 
   const readFile = async (f: File | undefined) => {
@@ -77,7 +65,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     file.current!.value = ''
   }
   const confirmImport = async () => {
-    if (!(await importData(pending!))) return
+    if (!(await importData({ ...pending!, settings: { ...pending!.settings, backupDue: nextBackup(now) } }))) return
     toast(t('Je gegevens staan terug.', 'Your data has been restored.'))
     onClose()
   }
@@ -104,8 +92,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </Section>
 
       <Section title={t('Wat je bijhoudt', 'What you track')}>
-        <Toggle label={t('Voeding (kcal en eiwit)', 'Food (kcal and protein)')} checked={track.kcal || track.protein} onChange={(on) => saveSettings({ track: { ...track, kcal: on, protein: on } })} />
-        {TRACKS.filter((t) => t.id !== 'kcal' && t.id !== 'protein').map((t) => <Toggle key={t.id} label={t.label} checked={track[t.id]} onChange={(on) => saveSettings({ track: { ...track, [t.id]: on } })} />)}
+        {TRACKS.map((t) => <Toggle key={t.id} label={t.label} checked={track[t.id]} onChange={(on) => saveSettings({ track: { ...track, [t.id]: on } })} />)}
         <p className="muted">{t('Uitzetten verbergt het onderdeel. Wat je al invulde blijft bewaard.', 'Switching off hides the item. What you already filled in is kept.')}</p>
       </Section>
 
@@ -157,9 +144,9 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </Section>
 
       <h3>{t('Back-up', 'Backup')}</h3>
-      <p>{t('Je gegevens staan alleen op dit toestel. Bewaar af en toe een export.', 'Your data is only on this device. Save an export now and then.')}</p>
+      <p>{t('Je gegevens staan alleen op dit toestel. Eens per maand herinnert de app je aan een export.', 'Your data is only on this device. Once a month the app reminds you to export.')}</p>
       <div className="row">
-        <button onClick={exportFile}>{t('Exporteren', 'Export')}</button>
+        <button onClick={saveFile}>{t('Exporteren', 'Export')}</button>
         <button onClick={() => file.current!.click()}>{t('Importeren', 'Import')}</button>
       </div>
       <input ref={file} type="file" accept=".json,application/json" hidden aria-label={t('Back-upbestand', 'Backup file')} onChange={(e) => readFile(e.target.files?.[0])} />

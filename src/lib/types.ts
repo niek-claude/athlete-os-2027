@@ -120,7 +120,9 @@ export interface Supplement {
   label: string
 }
 /** Onderdelen die je bij Instellingen aan of uit zet. */
-export type TrackId = 'weight' | 'supplements' | 'kcal' | 'protein' | 'bike' | 'sweets' | 'steps' | 'water'
+export type TrackId = 'weight' | 'supplements' | 'kcal' | 'bike' | 'sweets' | 'steps' | 'water'
+/** Waar je een week op let. */
+export type FocusId = Exclude<TrackId, 'weight' | 'kcal'> | 'slaap' | 'doorgaan'
 export type BuildPace = 'voorzichtig' | 'normaal'
 export type MealId = 'ontbijt' | 'lunch' | 'avondeten' | 'tussendoor'
 
@@ -140,9 +142,9 @@ export interface DayLog {
   water?: number
   bikeTo?: boolean
   bikeBack?: boolean
-  /** Kcal per maaltijd. */
-  kcal?: Partial<Record<MealId, number>>
-  /** Maaltijden met eiwit. */
+  /** Kcal van de hele dag. Eerdere versies bewaarden ze per maaltijd. */
+  kcal?: Partial<Record<MealId | 'totaal', number>>
+  /** Uit een eerdere versie: maaltijden met eiwit. */
   protein?: MealId[]
   /** true = niet gesnoept, false = wel, leeg = niet ingevuld. */
   noSweets?: boolean
@@ -175,6 +177,10 @@ export interface Settings {
   waterGoal: number
   /** Weken die je zelf lichter maakte. */
   lighterWeeks: number[]
+  /** Je keuze bij de laatste weekterugblik. `week` is de maandag van die week. */
+  review?: { week: ISODate; focus: FocusId }
+  /** Vanaf deze dag vraagt de app weer om een back-up. */
+  backupDue?: ISODate
   /** Gehaalde badges met hun datum. */
   badges: Record<string, ISODate>
   /** Trends die je wegtikte, met de datum waarop ze terug mogen komen. */

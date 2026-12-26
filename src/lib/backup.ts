@@ -2,16 +2,17 @@ import { DECISIONS, GLASS_DEFAULT, KCAL_DEFAULT, LIMITS, MAX_SUPPLEMENTS, PLAN_S
 import { COMPLAINTS, TREND_DEFAULT } from '../data/themas'
 import { RACES } from '../data/wedstrijden'
 import { BADGE_IDS } from './badges'
-import { DEFAULT_SUPPLEMENTS, MEALS, TRACKS, WEIGHT, normalizeDay } from './dagelijks'
+import { DEFAULT_SUPPLEMENTS, TRACKS, WEIGHT, normalizeDay } from './dagelijks'
 import { isISODate } from './dates'
+import { MAX_KCAL } from './format'
 import { FEELINGS, SPORTS } from './logboek'
 import { PLAN_END, daysAreValid, defaultDays } from './plan'
-import type { AppData, DayCheck, DayLog, RaceEdit, Settings, TrainingLog } from './types'
+import { FOCUS_IDS } from './terugblik'
+import type { AppData, DayCheck, DayLog, MealId, RaceEdit, Settings, TrainingLog } from './types'
 import { t } from './taal'
 
 const APP = 'athlete-os-2027'
 const VERSION = 1
-export const MAX_KCAL = 10_000
 export const MAX_WATER = 10_000
 
 export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, badges: {}, stepGoal: STEP_DEFAULT, glass: GLASS_DEFAULT, supplements: DEFAULT_SUPPLEMENTS, bikeDays: [0, 1, 2, 3, 4], strengthWith: 'Mario',
@@ -55,9 +56,9 @@ function readCheck(v: unknown): DayCheck {
 function readDay(v: unknown): DayLog {
   if (!isObj(v) || !isISODate(v.date) || (v.steps !== undefined && !isNum(v.steps, 0, 200_000)) || (v.water !== undefined && !isNum(v.water, 0, MAX_WATER))) return fail(t('een dag is onleesbaar', 'a day is unreadable'))
   if (v.weight !== undefined && !isNum(v.weight, WEIGHT.min, WEIGHT.max)) return fail(t('een gewicht is onleesbaar', 'a weight is unreadable'))
-  const ids = MEALS.map((m) => m.id)
+  const ids: MealId[] = ['ontbijt', 'lunch', 'avondeten', 'tussendoor']
   const kcal = isObj(v.kcal) ? Object.entries(v.kcal) : []
-  if (!kcal.every(([id, n]) => oneOf(id, ids) && isNum(n, 0, MAX_KCAL))) return fail(t('een maaltijd is onleesbaar', 'a meal is unreadable'))
+  if (!kcal.every(([id, n]) => oneOf(id, [...ids, 'totaal']) && isNum(n, 0, MAX_KCAL))) return fail(t('een maaltijd is onleesbaar', 'a meal is unreadable'))
   return normalizeDay({
     date: v.date,
     ...(v.steps !== undefined && { steps: v.steps as number }),
@@ -106,6 +107,8 @@ export function readSettings(v: unknown): Settings {
   s.welcomed = v.welcomed === true
   if (Array.isArray(v.lighterWeeks)) s.lighterWeeks = [...new Set(v.lighterWeeks as number[])].filter((w) => Number.isInteger(w) && w >= 1 && w <= WEEKS)
   if (isObj(v.badges)) for (const id of BADGE_IDS) if (isISODate(v.badges[id])) s.badges[id] = v.badges[id]
+  if (isObj(v.review) && isISODate(v.review.week) && oneOf(v.review.focus, FOCUS_IDS)) s.review = { week: v.review.week, focus: v.review.focus }
+  if (isISODate(v.backupDue)) s.backupDue = v.backupDue
   if (isObj(v.snoozed)) for (const { id } of COMPLAINTS) if (isISODate(v.snoozed[id])) s.snoozed[id] = v.snoozed[id]
   for (const key of ['stepGoal', 'waterGoal', 'glass', 'kcalGoal'] as const) {
     const n = v[key]
