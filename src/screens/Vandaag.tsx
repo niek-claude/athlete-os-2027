@@ -5,7 +5,6 @@ import { Icon } from '../components/Icon'
 import { InstallHint } from '../components/InstallHint'
 import { LogSheet } from '../components/LogSheet'
 import { Panorama } from '../components/Panorama'
-import { SafetyNote } from '../components/SafetySheet'
 import { WaterBar } from '../components/WaterBar'
 import { STEP_GOAL } from '../data/schema'
 import { foodTips } from '../data/voeding'
@@ -69,7 +68,6 @@ export function Vandaag() {
         </a>
       )}
       <DailyCard key={now} />
-      <SafetyNote />
       <WaterBar />
       {logging && <LogSheet session={logging.session} onClose={() => setLogging(null)} />}
     </>

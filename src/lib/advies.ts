@@ -10,7 +10,7 @@ export interface Advice {
   extra?: string
 }
 
-export const SAFETY = 'Pijn op de borst: stop en bel 112. Duizelig of koorts terug: stop en bel je huisarts.'
+export const SAFETY = 'Duizelig of koorts terug: stop en bel je huisarts.'
 export const DISCLAIMER = 'Dit is een vuistregel, geen medisch oordeel.'
 
 const MAX_GAP = 3
