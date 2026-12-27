@@ -31,7 +31,7 @@ describe('schema', () => {
   })
   it('volgt de minuten per week', () => {
     const min = (n: number) => week(n).sessions.find((s) => s.id === `w${n}-b`)!.minutes
-    expect([1, 2, 3, 4, 5, 13, 14, 19, 20, 32, 33, 36, 37, 39, 40, 42, 52].map(min)).toEqual([20, 20, 25, 25, 30, 30, 35, 35, 40, 40, 50, 50, 35, 35, 20, 30, 30])
+    expect([1, 2, 3, 4, 5, 13, 14, 19, 20, 32, 33, 36, 37, 39, 40, 42, 52].map(min)).toEqual([25, 25, 30, 30, 35, 35, 40, 40, 45, 45, 50, 50, 35, 35, 20, 30, 30])
   })
   it('traint standaard op dinsdag, donderdag en zondag', () => {
     for (const w of plan().weeks.filter((x) => !x.races.length)) expect(w.sessions.map((s) => weekday(s.date))).toEqual([1, 3, 6])
@@ -177,11 +177,11 @@ describe('eerstvolgende training', () => {
   const p = plan()
   it('begint met kracht op maandag en lopen op dinsdag 5 januari', () => {
     expect(sessionsOn(p, '2026-12-26')).toEqual([])
-    expect(nextSession(p, [], '2026-12-26')).toMatchObject({ kind: 'rennen-wandelen', date: '2026-12-27', minutes: 20 })
+    expect(nextSession(p, [], '2026-12-26')).toMatchObject({ kind: 'rennen-wandelen', date: '2026-12-27', minutes: 25 })
     expect(p.runUp.map((s) => s.date)).toEqual(['2026-12-27', '2026-12-29', '2026-12-31', '2027-01-03'])
     expect(nextSession(p, [log({ date: '2026-12-27' })], '2026-12-27')?.date).toBe('2026-12-29')
     expect(nextSession(p, [], '2027-01-04')).toMatchObject({ id: 'w1-kracht-1' })
-    expect(nextSession(p, [], '2027-01-05')).toMatchObject({ id: 'w1-a', date: '2027-01-05', minutes: 20 })
+    expect(nextSession(p, [], '2027-01-05')).toMatchObject({ id: 'w1-a', date: '2027-01-05', minutes: 25 })
   })
   it('gaat na loggen door naar de volgende', () => {
     expect(nextSession(p, [log({ sessionId: 'w1-a' })], '2027-01-05')?.id).toBe('w1-b')
@@ -190,7 +190,7 @@ describe('eerstvolgende training', () => {
   it('haalt een gemiste training niet in en telt hem nergens bij op', () => {
     const next = nextSession(p, [], '2027-01-06')!
     expect(next.id).toBe('w1-b')
-    expect(next.minutes).toBe(20)
+    expect(next.minutes).toBe(25)
   })
   it('streept een run van dezelfde dag af, maar krav maga niet', () => {
     const s = p.weeks[0]!.sessions[0]!

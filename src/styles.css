@@ -363,7 +363,7 @@ body:has(.water-button) .toast { bottom: calc(134px + env(safe-area-inset-bottom
 .logs button > span:first-child { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
 .log-numbers { display: grid; justify-items: end; font-weight: 650; white-space: nowrap; }
 .logs .icon { width: 20px; height: 20px; color: var(--muted); }
-details:not(.weeks details, .plan-month) > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+details:not(.weeks details, .plan-month, .training) > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .card details ul { display: grid; gap: 6px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -371,3 +371,27 @@ details:not(.weeks details, .plan-month) > summary { min-height: 44px; display: 
   @keyframes up { from { transform: translateY(24px); opacity: 0; } }
 }
 .week-grid td small { display: block; font-size: .68rem; line-height: 1.2; color: var(--muted); }
+
+/* Hardlopen */
+.run-week .month-nav > div { text-align: center; }
+.training { border-top: 1px solid var(--line); }
+.training > summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; min-height: 68px; line-height: 1.25; cursor: pointer; list-style: none; }
+.training > summary::-webkit-details-marker { display: none; }
+.training > summary::after { content: ''; width: 10px; height: 10px; margin-right: 6px; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.training[open] > summary::after { transform: rotate(-135deg); }
+.training > summary small, .training > summary b { display: block; }
+.training > summary strong { font: 800 1.5rem/1 Kop, Impact, sans-serif; white-space: nowrap; }
+.training > div { display: grid; gap: 12px; padding: 2px 0 18px; }
+.training .steps { display: grid; gap: 12px; padding: 0; list-style: none; }
+.steps li { display: grid; gap: 2px; padding-left: 12px; border-left: 4px solid var(--accent); }
+.steps .target { text-wrap: balance; font-weight: 700; color: var(--accent-text); }
+.paces { width: 100%; border-collapse: collapse; }
+.paces th { padding-bottom: 6px; text-align: left; font-size: .875rem; font-weight: 400; color: var(--muted); }
+.paces td { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); font-weight: 600; }
+.paces td small { display: block; font-weight: 400; }
+.paces td + td { white-space: nowrap; }
+.card > .tests { gap: 0; padding: 0; list-style: none; }
+.tests button { width: 100%; justify-content: space-between; padding: 10px 0; border-width: 1px 0 0; border-color: var(--line); border-radius: 0; text-align: left; font-weight: 400; line-height: 1.3; }
+.tests button small { display: block; }
+.tests button strong { font: 800 1.7rem/1 Kop, Impact, sans-serif; }
+.bib-link { display: grid; place-items: center; min-height: 44px; font-weight: 700; color: #b32a05; }

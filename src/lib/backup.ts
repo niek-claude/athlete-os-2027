@@ -8,7 +8,8 @@ import { MAX_KCAL } from './format'
 import { FEELINGS, SPORTS } from './logboek'
 import { PLAN_END, daysAreValid, defaultDays } from './plan'
 import { FOCUS_IDS } from './terugblik'
-import type { AppData, DayCheck, DayLog, MealId, RaceEdit, Settings, TrainingLog } from './types'
+import { GOALS, TEST_LIMITS, sortTests } from './tempo'
+import type { AppData, DayCheck, DayLog, MealId, RaceEdit, RunTest, Settings, TrainingLog } from './types'
 import { t } from './taal'
 
 const APP = 'athlete-os-2027'
@@ -17,7 +18,7 @@ export const MAX_WATER = 10_000
 
 export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, badges: {}, stepGoal: STEP_DEFAULT, glass: GLASS_DEFAULT, supplements: DEFAULT_SUPPLEMENTS, bikeDays: [0, 1, 2, 3, 4], strengthWith: 'Mario',
   track: Object.fromEntries(TRACKS.map((t) => [t.id, true])) as Settings['track'], dynamic: true, build: 'normaal', tips: true, trendMin: TREND_DEFAULT,
-  answers: {}, theme: 'systeem', lang: 'nl', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
+  tests: [], goalMinutes: 0, answers: {}, theme: 'systeem', lang: 'nl', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -79,6 +80,13 @@ function readDay(v: unknown): DayLog {
   })
 }
 
+function readTest(v: unknown): RunTest[] {
+  if (!isObj(v) || typeof v.id !== 'string' || !isISODate(v.date) || !isNum(v.km, TEST_LIMITS.km[0], TEST_LIMITS.km[1]) || !isNum(v.seconds, TEST_LIMITS.seconds[0], TEST_LIMITS.seconds[1])) return []
+  return [{ id: v.id, date: v.date, km: v.km, seconds: Math.round(v.seconds),
+    ...(isNum(v.hr, TEST_LIMITS.hr[0], TEST_LIMITS.hr[1]) && { hr: Math.round(v.hr) }),
+    ...(isNum(v.effort, 1, 10) && { effort: Math.round(v.effort) }) }]
+}
+
 /** Vult ontbrekende instellingen aan en laat onbekende waarden weg. */
 export function readSettings(v: unknown): Settings {
   const s: Settings = structuredClone(defaultSettings)
@@ -126,6 +134,8 @@ export function readSettings(v: unknown): Settings {
   if (typeof v.tips === 'boolean') s.tips = v.tips
   if (Number.isInteger(v.trendMin) && isNum(v.trendMin, 2, 7)) s.trendMin = v.trendMin
   s.hintHidden = v.hintHidden === true
+  if (Array.isArray(v.tests)) s.tests = sortTests(v.tests.flatMap(readTest).slice(0, 100))
+  if (Number.isInteger(v.goalMinutes) && GOALS.some((g) => g.id === v.goalMinutes)) s.goalMinutes = v.goalMinutes as number
   return s
 }
 

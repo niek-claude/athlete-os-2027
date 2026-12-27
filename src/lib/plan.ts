@@ -1,10 +1,10 @@
-import { DECISIONS, EASY_MINUTES, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_UP_START, RUN_WALK_UNTIL, WEEKS } from '../data/schema'
+import { COOL_DOWN, DECISIONS, EASY_MINUTES, EASY_ONLY_WEEKS, FAST_FINISH, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_UP_START, RUN_WALK_UNTIL, WARM_UP, WEEKS, WORKOUTS } from '../data/schema'
 import { RACES } from '../data/wedstrijden'
 import { addDays, daysBetween, weekday } from './dates'
 import { BUILD, RULES, overload, usualPace, weekLoad, type Overload, type WeekLoad } from './belasting'
 import { formatKm } from './format'
 import { isRun } from './logboek'
-import type { ActiveRace, Answer, BuildPace, Decision, DecisionId, ISODate, PlanWeek, Session, SessionKind, Settings, TrainingDays, TrainingLog } from './types'
+import type { ActiveRace, Answer, BuildPace, Decision, DecisionId, ISODate, PlanWeek, Session, SessionKind, Settings, TrainingDays, TrainingLog, Workout, WorkoutType } from './types'
 import { t } from './taal'
 
 export const PLAN_END = addDays(PLAN_START, WEEKS * 7 - 1)
@@ -151,15 +151,17 @@ function simulate({ days, raceEdits, answers, lighterWeeks, strengthWith, build 
     }
     if (weekRaces.length) km = Math.max(...weekRaces.map((r) => r.runKm))
 
-    // De opbouw met wandelpauzes duurt vier weken waarin je echt liep.
+    // De opbouw met wandelpauzes telt alleen weken waarin je echt liep.
     const buildWeek = activeWeeks + 1 <= RUN_WALK_UNTIL ? Math.min(week, activeWeeks + 1) : Math.max(week, RUN_WALK_UNTIL + 1)
     const normal = easyMinutes(week)
     const easy = Math.min(normal, easyMinutes(buildWeek), share < 1 ? lighter(normal, share) : normal)
+    // Sneller lopen mag pas na een paar weken lopen, en nooit in een week die lichter is dan normaal.
+    const ready = activeWeeks >= EASY_ONLY_WEEKS && !weekRaces.length && km >= base && easy >= normal
     const start = weekStart(week)
     const recentBest = Math.max(...built.slice(Math.max(0, week - 1 - LOOKBACK)))
     const w: PlanWeek = {
       week, start, end: addDays(start, 6), longKm: km, originalKm: km, races: weekRaces, strength: [],
-      sessions: weekSessions(week, buildWeek, km, easy, weekRaces, running, days),
+      sessions: weekSessions(week, buildWeek, km, easy, weekRaces, running, days, ready),
       bigJump: week > 1 && weekRaces.length > 0 && km > recentBest * BIG_JUMP && km - recentBest > 2,
     }
     const reduced = (!weekRaces.length && km < base) || easy < normal
@@ -173,7 +175,7 @@ function simulate({ days, raceEdits, answers, lighterWeeks, strengthWith, build 
     const past = week < current
     built.push(past ? load.longKm : km)
     if (!past || load.runs > 0) activeWeeks++
-    overBefore = week <= current ? overload(load, km, easy * 2, build) : null
+    overBefore = week <= current ? overload(load, km, w.sessions.reduce((sum, s) => sum + (s.minutes ?? 0), 0), build) : null
     // Al te veel gedaan in deze week: maak ook de rest van de week lichter.
     if (overBefore && week === current) lightenRest(w, logs, now, overText(overBefore, load, km, true))
 
@@ -227,10 +229,12 @@ function lightenRest(w: PlanWeek, logs: TrainingLog[], now: ISODate, text: strin
   for (const s of w.sessions) {
     if (s.date < now || s.kind === 'wedstrijd' || isDone(s, logs)) continue
     const km = s.km && Math.max(RULES.minKm, halfDown(s.km * RULES.lighterLong))
-    const min = s.minutes && lighter(s.minutes, RULES.lighterEasy)
+    const min = s.minutes && lighter(s.work ? easyMinutes(w.week) : s.minutes, RULES.lighterEasy)
     if (km !== s.km || min !== s.minutes) changed = true
     s.km = km
     s.minutes = min
+    if (s.work) Object.assign(s, easyRun(), { work: undefined })
+    if (s.finishKm) Object.assign(s, { finishKm: undefined, detail: longDetail() })
   }
   if (changed) w.adjustment = { reason: 'te-veel', text }
 }
@@ -243,7 +247,7 @@ function shorten(races: ActiveRace[], d: Decision) {
   }
 }
 
-function weekSessions(week: number, buildWeek: number, longKm: number, minutes: number, weekRaces: ActiveRace[], allRaces: ActiveRace[], days: TrainingDays): Session[] {
+function weekSessions(week: number, buildWeek: number, longKm: number, minutes: number, weekRaces: ActiveRace[], allRaces: ActiveRace[], days: TrainingDays, ready: boolean): Session[] {
   const start = weekStart(week)
   const taken = new Set<number>()
   // Geen training op de dag voor, van of na een wedstrijd.
@@ -270,16 +274,19 @@ function weekSessions(week: number, buildWeek: number, longKm: number, minutes: 
   }))
   if (!weekRaces.length) {
     const date = place(days.long)
+    const finishKm = ready ? FAST_FINISH[week] : undefined
     if (date) {
       sessions.push({
         id: `w${week}-lang`, week, date, kind: 'lang', title: t('Lange loop', 'Long run'), km: longKm,
-        detail: buildWeek <= RUN_WALK_UNTIL ? t('Rustig aan. Wissel rennen af met wandelen.', 'Take it easy. Alternate running and walking.') : t('Op praattempo. Een wandelpauze mag altijd.', 'At talking pace. A walking break is always fine.'),
+        detail: buildWeek <= RUN_WALK_UNTIL ? t('Rustig aan. Wissel rennen af met wandelen.', 'Take it easy. Alternate running and walking.')
+          : finishKm ? t(`Rustig, met de laatste ${finishKm} km op marathontempo.`, `Easy, with the last ${finishKm} km at marathon pace.`) : longDetail(),
+        ...(finishKm && { finishKm }),
       })
     }
   }
   const easy = [...days.easy].sort((a, b) => a - b).map(place).filter((d): d is ISODate => d !== null).sort()
   easy.forEach((date, i) => {
-    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(week, buildWeek, i) })
+    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(week, buildWeek, i), ...(i === 0 && ready && WORKOUTS[week] && workoutSession(WORKOUTS[week], minutes)) })
   })
   return sessions.sort((a, b) => a.date.localeCompare(b.date))
 }
@@ -316,20 +323,39 @@ function runUpSessions(days: TrainingDays): Session[] {
 }
 
 function easyKind(week: number, buildWeek: number, slot: number): { kind: SessionKind; title: string; detail: string } {
-  if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: t('Rennen en wandelen', 'Run and walk'), detail: t('Wissel 1 minuut rennen af met 1 minuut wandelen.', 'Alternate 1 minute of running with 1 minute of walking.') }
+  if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: t('Rennen en wandelen', 'Run and walk'), detail: t('Wissel 4 minuten rennen af met 1 minuut wandelen.', 'Alternate 4 minutes of running with 1 minute of walking.') }
   if (slot === 0 && week >= HILLS.from && week <= HILLS.to) {
     return (week - HILLS.from) % 2 === 0
       ? { kind: 'heuvels', title: t('Heuvels of trappen', 'Hills or stairs'), detail: t('Rustig omhoog, wandelend naar beneden. Goed voor Polen.', 'Easy up, walk down. Good for Poland.') }
       : { kind: 'rugzak', title: t('Wandelen met rugzak', 'Walk with a backpack'), detail: t('Stevig wandelen met een lichte rugzak. Goed voor Polen.', 'Brisk walking with a light backpack. Good for Poland.') }
   }
-  return { kind: 'rustig', title: t('Rustige loop', 'Easy run'), detail: t('Op praattempo: je kunt een heel gesprek voeren.', 'At talking pace: you can hold a full conversation.') }
+  return easyRun()
+}
+
+const longDetail = () => t('Op praattempo. Een wandelpauze mag altijd.', 'At talking pace. A walking break is always fine.')
+const easyRun = (): { kind: SessionKind; title: string; detail: string } => ({ kind: 'rustig', title: t('Rustige loop', 'Easy run'), detail: t('Op praattempo: je kunt een heel gesprek voeren.', 'At talking pace: you can hold a full conversation.') })
+
+/** Hele duur van een training met een doel, inclusief in- en uitlopen. */
+const workoutMinutes = (w: Workout, easy: number) =>
+  w.type === 'versnellingen' ? easy : WARM_UP + w.reps * w.work + (w.reps - 1) * w.rest + (w.type === 'test' ? COOL_DOWN.test : COOL_DOWN.normal)
+
+function workoutSession(w: Workout, easy: number): Pick<Session, 'kind' | 'title' | 'detail' | 'minutes' | 'work'> {
+  const blocks = `${w.reps} × ${w.work} min`
+  const text: Record<WorkoutType, [string, string]> = {
+    versnellingen: [t('Rustig met versnellingen', 'Easy with strides'), t(`Rustige loop met ${w.reps} korte versnellingen aan het eind.`, `Easy run with ${w.reps} short strides at the end.`)],
+    tempo: [t('Tempoblokken', 'Tempo blocks'), t(`${blocks} stevig, maar onder controle.`, `${blocks} brisk, but under control.`)],
+    interval: [t('Intervallen', 'Intervals'), t(`${blocks} vlot, met ${w.rest} minuten rust ertussen.`, `${blocks} fast, with ${w.rest} minutes of rest in between.`)],
+    marathon: [t('Marathontempo', 'Marathon pace'), t(`${blocks} op het tempo van Eindhoven.`, `${blocks} at your Eindhoven pace.`)],
+    test: [t('Hertest', 'Retest'), t(`${w.work} minuten zoals bij je 0-meting. Zo zie je hoeveel je vooruitgaat.`, `${w.work} minutes like your baseline test. It shows how much you improve.`)],
+  }
+  return { kind: 'doel', title: text[w.type][0], detail: text[w.type][1], minutes: workoutMinutes(w, easy), work: w }
 }
 
 function addRecovery(weeks: PlanWeek[], races: ActiveRace[]) {
   const all = weeks.flatMap((w) => w.sessions)
   const recover = (s: Session) => {
     if (s.kind === 'wedstrijd') return
-    Object.assign(s, { kind: 'herstel', title: t('Herstelwandeling', 'Recovery walk'), detail: t('Alleen wandelen. Je lijf is nog aan het herstellen.', 'Walk only. Your body is still recovering.'), minutes: RECOVERY_MINUTES, km: undefined })
+    Object.assign(s, { kind: 'herstel', title: t('Herstelwandeling', 'Recovery walk'), detail: t('Alleen wandelen. Je lijf is nog aan het herstellen.', 'Walk only. Your body is still recovering.'), minutes: RECOVERY_MINUTES, km: undefined, work: undefined, finishKm: undefined })
   }
   for (const race of races.filter((r) => r.goal)) {
     const first = all.find((s) => s.date > race.date)

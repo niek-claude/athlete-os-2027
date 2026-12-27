@@ -62,6 +62,7 @@ export function Vandaag() {
             <p className="bib-number">{next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : t('Kracht', 'Strength')}</p>
             <h2>{next.title}</h2>
             <p>{next.detail}</p>
+            {next.kind !== 'kracht' && <a className="bib-link" href="#hardlopen">{t('Zo loop je deze training', 'How to run this session')}</a>}
             {agreed && !pause && <p className="bib-plan"><strong>{t(`Je plan: ${agreed.time} uur.`, `Your plan: ${agreed.time}.`)}</strong> {t('Lukt het niet?', 'Not working out?')} {BACKUPS.find((x) => x.id === agreed.backup)!.label}.</p>}
             {pause && <p className="bib-advice"><strong>{pause.title}.</strong> {pause.text}</p>}
             <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> {t('Log deze training', 'Log this session')}</button>

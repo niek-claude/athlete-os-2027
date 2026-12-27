@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LONG_KM } from '../src/data/schema'
 import { defaultSettings } from '../src/lib/backup'
 import { addDays } from '../src/lib/dates'
-import { buildPlan, isDone, nextStep, weekStart } from '../src/lib/plan'
+import { buildPlan, isDone, nextStep, weekOf, weekStart } from '../src/lib/plan'
 import type { Settings, TrainingLog } from '../src/lib/types'
 
 let n = 0
@@ -85,7 +85,8 @@ describe('schema volgt je logs', () => {
     it('maakt de week na een te lange loop lichter', () => {
       const p = at(9, follow(8, { 8: 14 }))
       expect(p.weeks[8]).toMatchObject({ longKm: 7, originalKm: 9, adjustment: { reason: 'te-veel' } })
-      expect(easy(p, 9).minutes).toBe(20)
+      expect(easy(p, 9).minutes).toBe(25)
+      expect(p.weeks[8]!.sessions.some((s) => s.work)).toBe(false)
       expect(p.weeks[9]!.longKm).toBe(10)
     })
     it('reageert op veel extra lopen en op zware lopen', () => {
@@ -96,7 +97,7 @@ describe('schema volgt je logs', () => {
     })
     it('maakt ook de rest van deze week lichter', () => {
       const m = weekStart(9)
-      const logs = [...follow(8), ...[0, 1, 2].map((d) => run(addDays(m, d), { minutes: 50, km: 6 }))]
+      const logs = [...follow(8), ...[0, 1, 2].map((d) => run(addDays(m, d), { minutes: 70, km: 7 }))]
       const p = buildPlan(defaultSettings, logs, addDays(m, 3))
       const long = p.weeks[8]!.sessions.find((s) => s.kind === 'lang')!
       expect(long.km).toBe(7)
@@ -121,7 +122,7 @@ describe('schema volgt je logs', () => {
     const long = p.weeks[8]!.sessions.find((s) => s.kind === 'lang')!
     expect(isDone(long, [run(addDays(weekStart(9), 5), { km: 9 })])).toBe(true)
     expect(isDone(long, [run(addDays(weekStart(9), 5), { km: 4 })])).toBe(false)
-    const logs = follow(15).map((l) => (l.km! > 3 ? { ...l, km: undefined, sessionId: `w${LONG_KM.indexOf(l.km!) + 1}-lang` } : l))
+    const logs = follow(15).map((l) => (l.km! > 3 ? { ...l, km: undefined, sessionId: `w${weekOf(l.date)}-lang` } : l))
     expect(longs(at(16, logs))[15]).toBeGreaterThan(13)
   })
 })

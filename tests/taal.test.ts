@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { DECISIONS, WATER_SIZES } from '../src/data/schema'
+import { DECISIONS, PHASES, WATER_SIZES } from '../src/data/schema'
 import { THEMES } from '../src/data/themas'
 import { longRunTips } from '../src/data/langeloop'
 import { foodTips } from '../src/data/voeding'
@@ -10,6 +10,8 @@ import { addDays, formatDay, relativeDay } from '../src/lib/dates'
 import { formatEuro, formatKm, formatWater, inputNumber, parseSteps } from '../src/lib/format'
 import { FEELINGS, SPORTS } from '../src/lib/logboek'
 import { allSessions, buildPlan } from '../src/lib/plan'
+import { describe as describeRun } from '../src/lib/looptraining'
+import { GOALS, pacesFrom } from '../src/lib/tempo'
 import { setLang } from '../src/lib/taal'
 import { BACKUPS } from '../src/lib/vragen'
 import { FOCUS_IDS, focusLabel } from '../src/lib/terugblik'
@@ -33,7 +35,8 @@ describe('Engels', () => {
       .flatMap((c) => [true, false].map((x) => advise({ date: now, ...c } as never, [], x, x)))
     const all = plans[0]!.weeks.flatMap(allSessions)
     const food = [[], ...all.map((s) => [s])].flatMap((s) => [foodTips(s, []), foodTips([], s)])
-    const found = texts([plans, advice, food, DECISIONS, WATER_SIZES, THEMES, TRACKS, FOCUS_IDS.map(focusLabel), SPORTS, FEELINGS, safety(), disclaimer(), longRunTips('Mario'), BACKUPS, buildReport({ days: [{ date: now, water: 500, noSweets: false, steps: 100 }], logs, checks: [{ date: now, sick: 'ziek', pain: 'ja' }] }, plans[1]!, now)])
+    const paces = pacesFrom([{ id: 'a', date: now, km: 5, seconds: 1800, hr: 150 }], 0)
+    const found = texts([plans, advice, food, DECISIONS, WATER_SIZES, THEMES, TRACKS, FOCUS_IDS.map(focusLabel), SPORTS, FEELINGS, safety(), disclaimer(), longRunTips('Mario'), BACKUPS, plans[0]!.weeks.flatMap((w) => w.sessions).map((s) => describeRun(s, paces)), PHASES, GOALS, buildReport({ days: [{ date: now, water: 500, noSweets: false, steps: 100 }], logs, checks: [{ date: now, sick: 'ziek', pain: 'ja' }] }, plans[1]!, now)])
     expect(found.length).toBeGreaterThan(500)
     expect([...new Set(found.filter((x) => DUTCH.test(x)))]).toEqual([])
   })

@@ -57,7 +57,28 @@ export interface TrainingDays {
   strength: number[]
 }
 
-export type SessionKind = 'rustig' | 'rennen-wandelen' | 'heuvels' | 'rugzak' | 'herstel' | 'lang' | 'wedstrijd' | 'kracht'
+export type SessionKind = 'rustig' | 'rennen-wandelen' | 'heuvels' | 'rugzak' | 'herstel' | 'lang' | 'wedstrijd' | 'kracht' | 'doel'
+
+export type WorkoutType = 'versnellingen' | 'tempo' | 'interval' | 'marathon' | 'test'
+export interface Workout {
+  type: WorkoutType
+  reps: number
+  /** Minuten per blok en minuten rust ertussen. */
+  work: number
+  rest: number
+}
+
+/** 0-meting of hertest. */
+export interface RunTest {
+  id: string
+  date: ISODate
+  km: number
+  seconds: number
+  /** Gemiddelde hartslag. */
+  hr?: number
+  /** Hoe zwaar, van 1 tot en met 10. */
+  effort?: number
+}
 
 export interface Session {
   id: string
@@ -69,6 +90,9 @@ export interface Session {
   minutes?: number
   km?: number
   race?: ActiveRace
+  work?: Workout
+  /** Laatste km van een lange loop op marathontempo. */
+  finishKm?: number
 }
 
 /** Waarom een week afwijkt van het oorspronkelijke schema. */
@@ -204,6 +228,10 @@ export interface Settings {
   trendMin: number
   /** Richtlijn in kcal per dag. */
   kcalGoal: number
+  /** 0-meting en hertests, oudste eerst. */
+  tests: RunTest[]
+  /** Doeltijd voor de marathon in minuten; 0 = uitlopen. */
+  goalMinutes: number
 }
 
 export interface AppData {
