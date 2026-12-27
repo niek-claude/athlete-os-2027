@@ -5,12 +5,15 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   // Relatieve paden: werkt op een eigen domein en in een submap, zoals GitHub Pages.
   base: './',
+  define: { __BUILD__: JSON.stringify(new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Amsterdam' }).slice(0, 16)) },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // De app registreert zelf, zie src/lib/update.ts.
+      injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
       manifest: {
         name: 'Athlete OS 2027',
         short_name: 'Athlete OS',

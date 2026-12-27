@@ -2,7 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { LIMITS, MAX_SUPPLEMENTS } from '../data/schema'
 import { exportFile, nextBackup } from '../lib/export'
 import { TRACKS, supplementLabel } from '../lib/dagelijks'
-import { dayNames } from '../lib/dates'
+import { dayNames, formatDate } from '../lib/dates'
+import { checkNow } from '../lib/update'
 import { newId } from '../lib/logboek'
 import { daysAreSpread, daysAreValid } from '../lib/plan'
 import type { Theme, TrainingDays } from '../lib/types'
@@ -35,6 +36,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 )
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const [version, setVersion] = useState('')
   const { settings, logs, checks, days: dayLogs, now, saveSettings, toast } = useStore()
   const [days, setDays] = useState<TrainingDays>(settings.days)
   const [newSupplement, setNewSupplement] = useState('')
@@ -131,6 +133,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <button onClick={restore.open}>{t('Importeren', 'Import')}</button>
       </div>
       {restore.view}
+      <h3>{t('Versie', 'Version')}</h3>
+      <p>{t(`Van ${formatDate(__BUILD__.slice(0, 10))}, ${__BUILD__.slice(11)} uur. Nieuwe versies komen vanzelf binnen als je de app opent.`, `From ${formatDate(__BUILD__.slice(0, 10))}, ${__BUILD__.slice(11)}. New versions arrive by themselves when you open the app.`)}</p>
+      <button onClick={async () => {
+        const result = await checkNow()
+        setVersion(result === 'actueel' ? t('Je hebt de nieuwste versie.', 'You have the latest version.') : result === 'nieuw' ? t('Nieuwe versie gevonden. De app start opnieuw.', 'New version found. The app restarts.') : t('Zoeken lukt nu niet. Heb je internet?', 'Cannot check right now. Are you online?'))
+      }}>{t('Zoek naar update', 'Check for update')}</button>
+      <p role="status">{version}</p>
     </Sheet>
   )
 }
