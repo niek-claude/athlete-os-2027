@@ -4,7 +4,7 @@ import { createBackup, defaultSettings, parseBackup, readSettings } from '../src
 import { addDays } from '../src/lib/dates'
 import { describe as describeRun, phaseOf, weekKm } from '../src/lib/looptraining'
 import { buildPlan, weekStart } from '../src/lib/plan'
-import { formatHours, formatPace, pacesFrom, predict, progress } from '../src/lib/tempo'
+import { formatHours, formatPace, milestoneFactor, pacesFrom, predict, progress } from '../src/lib/tempo'
 import type { RunTest, TrainingLog } from '../src/lib/types'
 
 // Verzonnen cijfers.
@@ -18,13 +18,12 @@ describe('tempo uit een meting', () => {
     expect(formatPace(359.7)).toBe('6:00')
     expect(formatHours(3 * 3600 - 10)).toBe('3:00')
   })
-  it('zet rustig altijd langzamer dan marathon, tempo en interval', () => {
+  it('zet rustig altijd langzamer dan marathon, en tempo', () => {
     for (const [km, seconds] of [[5, 1200], [5, 1800], [10, 3000], [10, 4200], [3, 1500], [21.1, 7200]] as const) {
       const p = pacesFrom([{ ...test, km, seconds }], 0)!
       expect(p.easy[0]).toBeGreaterThan(p.marathon[1])
       expect(p.marathon[0]).toBeGreaterThan(p.tempo[0])
-      expect(p.tempo[0]).toBeGreaterThan(p.interval[0])
-      for (const r of [p.easy, p.marathon, p.tempo, p.interval]) expect(r[0]).toBeLessThan(r[1])
+      for (const r of [p.easy, p.marathon, p.tempo]) expect(r[0]).toBeLessThan(r[1])
     }
   })
   it('traint pas op je doeltijd als die binnen bereik is', () => {
@@ -72,7 +71,7 @@ describe('trainingen met een doel', () => {
     const normal = buildPlan(defaultSettings, before, weekStart(9)).weeks[8]!
     const light = buildPlan(defaultSettings, [...before, ...heavy], weekStart(9)).weeks[8]!
     expect(normal.sessions[0]!.work?.type).toBe('tempo')
-    expect(light.sessions[0]).toMatchObject({ kind: 'rustig', work: undefined, minutes: 25 })
+    expect(light.sessions[0]).toMatchObject({ kind: 'rustig', work: undefined, minutes: 30 })
   })
   it('telt de minuten van de stappen op tot de hele training', () => {
     for (const s of plan().weeks.flatMap((w) => w.sessions).filter((x) => x.work && x.work.type !== 'versnellingen')) {
@@ -107,4 +106,13 @@ it('bewaart metingen en doel in de back-up en laat rommel weg', () => {
   expect(parseBackup(createBackup({ logs: [], checks: [], days: [], settings })).settings).toEqual(settings)
   expect(readSettings({})).toMatchObject({ tests: [], goalMinutes: 0 })
   expect(readSettings({ tests: [{ ...test, km: 900 }, 'x', { ...test, hr: 5 }], goalMinutes: 17 })).toMatchObject({ tests: [{ id: 'a', km: 5 }], goalMinutes: 0 })
+})
+
+it('zet richtpunten op een lijn van je 0-meting naar je doeltijd', () => {
+  const f = (share: number) => milestoneFactor(test, 270, share)!
+  expect(f(0)).toBe(1)
+  expect(formatHours(predict(test, 42.195) * f(1))).toBe('4:30')
+  expect(f(0.2)).toBeGreaterThan(f(0.6))
+  expect(milestoneFactor(test, 0, 0.5)).toBeNull()
+  expect(milestoneFactor(test, 300, 0.5)).toBeNull()
 })

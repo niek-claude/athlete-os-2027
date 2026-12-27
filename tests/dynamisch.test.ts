@@ -35,8 +35,8 @@ describe('schema volgt je logs', () => {
 
   describe('te weinig', () => {
     it('gaat na een gemiste lange loop verder vanaf wat je liep', () => {
-      const p = at(16, follow(15, { 15: 3 })) // 12 km in week 14, 14 km gemist
-      expect(p.weeks[15]).toMatchObject({ longKm: nextStep(12), originalKm: 16, adjustment: { reason: 'te-weinig' } })
+      const p = at(17, follow(16, { 15: 3, 16: 3 })) // 14 km in week 14, daarna gemist
+      expect(p.weeks[16]).toMatchObject({ longKm: nextStep(14), originalKm: 18, adjustment: { reason: 'te-weinig' } })
     })
     it('begint na weken zonder loop lager en met kortere trainingen', () => {
       const p = at(27, follow(26, { 24: null, 25: null, 26: null }))
@@ -69,7 +69,7 @@ describe('schema volgt je logs', () => {
       }
     })
     it('neemt een ja bij een keuzemoment serieus, ook zonder log', () => {
-      const logs = follow(16, { 16: 3 })
+      const logs = follow(16, { 15: 3, 16: 3 })
       expect(at(17, logs).weeks[16]!.longKm).toBe(nextStep(14))
       expect(at(17, logs, { answers: { feb: 'ja', apr: 'ja' } }).weeks[16]!.longKm).toBe(18)
     })
@@ -84,14 +84,14 @@ describe('schema volgt je logs', () => {
   describe('te veel', () => {
     it('maakt de week na een te lange loop lichter', () => {
       const p = at(9, follow(8, { 8: 14 }))
-      expect(p.weeks[8]).toMatchObject({ longKm: 7, originalKm: 9, adjustment: { reason: 'te-veel' } })
-      expect(easy(p, 9).minutes).toBe(25)
+      expect(p.weeks[8]).toMatchObject({ longKm: 8.5, originalKm: 11, adjustment: { reason: 'te-veel' } })
+      expect(easy(p, 9).minutes).toBe(30)
       expect(p.weeks[8]!.sessions.some((s) => s.work)).toBe(false)
-      expect(p.weeks[9]!.longKm).toBe(10)
+      expect(p.weeks[9]!.longKm).toBe(8)
     })
     it('reageert op veel extra lopen en op zware lopen', () => {
       const extra = [...follow(8), ...[0, 2, 4].map((d) => run(addDays(weekStart(8), d)))]
-      expect(at(9, extra).weeks[8]!.longKm).toBe(7)
+      expect(at(9, extra).weeks[8]!.longKm).toBe(8.5)
       const heavy = follow(8).map((l) => (l.date >= weekStart(8) ? { ...l, feeling: 'zwaar' as const } : l))
       expect(at(9, heavy).weeks[8]!.adjustment!.text).toMatch(/voelden 3 lopen zwaar/)
     })
@@ -100,9 +100,9 @@ describe('schema volgt je logs', () => {
       const logs = [...follow(8), ...[0, 1, 2].map((d) => run(addDays(m, d), { minutes: 70, km: 7 }))]
       const p = buildPlan(defaultSettings, logs, addDays(m, 3))
       const long = p.weeks[8]!.sessions.find((s) => s.kind === 'lang')!
-      expect(long.km).toBe(7)
+      expect(long.km).toBe(8.5)
       expect(p.weeks[8]!.adjustment!.text).toMatch(/^Deze week/)
-      expect(p.weeks[9]!.longKm).toBe(8)
+      expect(p.weeks[9]!.longKm).toBe(6)
     })
     it('verhoogt het schema nooit en laat een wedstrijd staan', () => {
       for (let w = 2; w <= 52; w++) {
@@ -120,7 +120,7 @@ describe('schema volgt je logs', () => {
   it('ziet een lange loop op een andere dag en zonder km', () => {
     const p = at(9, follow(8))
     const long = p.weeks[8]!.sessions.find((s) => s.kind === 'lang')!
-    expect(isDone(long, [run(addDays(weekStart(9), 5), { km: 9 })])).toBe(true)
+    expect(isDone(long, [run(addDays(weekStart(9), 5), { km: 11 })])).toBe(true)
     expect(isDone(long, [run(addDays(weekStart(9), 5), { km: 4 })])).toBe(false)
     const logs = follow(15).map((l) => (l.km! > 3 ? { ...l, km: undefined, sessionId: `w${weekOf(l.date)}-lang` } : l))
     expect(longs(at(16, logs))[15]).toBeGreaterThan(13)

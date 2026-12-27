@@ -104,6 +104,6 @@ npm run build    # typecontrole en productieversie
   - Gemiste trainingen komen nooit terug en meer lopen verhoogt het schema nooit. Wedstrijdafstanden blijven staan; bij een grote sprong waarschuwt de app.
   - Alleen lopen en rugzak tellen voor deze regels. Kracht, fietsen, wandelen en krav maga niet.
 - Een vraag zonder antwoord rekent voorlopig met "ja", behalve als je schema die afstand bij lange na niet haalt.
-- In week 22-30 wisselt de eerste training van de week tussen heuvels en een wandeling met rugzak. De andere blijft rustig.
+- Het schema bestaat uit blokken (`PHASES`): wennen, basis, halve marathon, herstel, heuvels, marathon en afbouwen. Elk blok heeft één soort training die steeds een stap groeit. Na hooguit vier weken opbouwen volgt een lichtere week.
 - De dag voor en na een wedstrijd blijft vrij, ook van kracht.
 - Eten, water, gewicht, supplementen, stappen en woon-werkfietsen staan los van het trainingsschema.

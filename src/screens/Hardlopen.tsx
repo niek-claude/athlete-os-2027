@@ -5,15 +5,15 @@ import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
 import { LongRunTips } from '../components/LongRunCard'
 import { TestSheet } from '../components/TestSheet'
-import { PLAN_START, WEEKS } from '../data/schema'
+import { MILESTONES, PLAN_START, WEEKS } from '../data/schema'
 import { advise, disclaimer } from '../lib/advies'
 import { addDays, dayNames, daysBetween, formatDate, formatDay, formatShort, weekday } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
 import { PAIN_SPOTS, SKIP_REASONS, currentPaces, logFor } from '../lib/bijstellen'
 import { FEELINGS } from '../lib/logboek'
-import { describe, phaseOf, weekKm } from '../lib/looptraining'
-import { isDone, weekOf } from '../lib/plan'
-import { GOALS, MARATHON_KM, formatHours, formatPace, formatRange, paceOf, predict, progress, type Paces } from '../lib/tempo'
+import { blocks, describe, isLightWeek, phaseOf, weekKm } from '../lib/looptraining'
+import { isDone, weekOf, weekStart } from '../lib/plan'
+import { GOALS, MARATHON_KM, milestoneFactor, formatHours, formatPace, formatRange, paceOf, predict, progress, type Paces } from '../lib/tempo'
 import type { RunTest, Session, TrainingLog } from '../lib/types'
 import { useStore } from '../store'
 import { t } from '../lib/taal'
@@ -57,6 +57,7 @@ export function Hardlopen() {
         </div>
         {number !== current && <button onClick={() => setOffset(0)}>{t('Terug naar deze week', 'Back to this week')}</button>}
         <p>{number > 0 && <strong>{phase.title}. </strong>}{phase.text}</p>
+        {week && <p><strong>{week.races.length ? t('Wedstrijdweek.', 'Race week.') : isLightWeek(number) ? t('Lichtere week.', 'Lighter week.') : t('Opbouwweek.', 'Build week.')}</strong> {week.races.length ? t('Je traint minder, zodat je fris start.', 'You train less, so you start fresh.') : isLightWeek(number) ? t('Je lijf wordt sterker terwijl je herstelt.', 'Your body gets stronger while you recover.') : t('Een kleine stap verder dan vorige week.', 'A small step beyond last week.')}</p>}
         <p className="muted">{t(`${sessions.length} keer lopen, ongeveer ${weekKm({ sessions }, paces)} km.`, `${sessions.length} runs, about ${weekKm({ sessions }, paces)} km.`)}{strength.length > 0 && ` ${t(`Kracht op ${strength.join(' en ')}.`, `Strength on ${strength.join(' and ')}.`)}`}</p>
         {week?.adjustment && <p className="note">{week.adjustment.text}</p>}
         {number === current && advice && advice.level !== 'gaan' && <p className="note"><strong>{t('Vandaag', 'Today')}: {advice.title}.</strong> {advice.text}</p>}
@@ -67,6 +68,7 @@ export function Hardlopen() {
       </section>
 
       <MarathonCard paces={paces} />
+      <BlocksCard week={current} onWeek={(w) => { setOffset(w - current); scrollTo(0, 0) }} />
       {paces && <PaceCard paces={paces} />}
       {settings.tests.length > 0 && <TestsCard onOpen={(test) => setTesting({ test })} />}
 
@@ -145,12 +147,47 @@ function MarathonCard({ paces }: { paces: Paces | null }) {
   )
 }
 
+/** De lijn van 0-meting naar marathon: elk blok met zijn doel en de punten waarop je meet. */
+function BlocksCard({ week, onWeek }: { week: number; onWeek: (week: number) => void }) {
+  const { plan, settings } = useStore()
+  const first = settings.tests[0]
+  return (
+    <section className="card">
+      <h2>{t('Van 0-meting naar marathon', 'From baseline to marathon')}</h2>
+      {first && <p>{t(`Je start: ${formatKm(first.km)} km op ${formatPace(paceOf(first))} per km.`, `Your start: ${formatKm(first.km)} km at ${formatPace(paceOf(first))} per km.`)}</p>}
+      <ol className="blocks">
+        {blocks().filter((b) => b.until > 0 && b.until <= 40).map((b) => {
+          const weeks = plan.weeks.slice(b.from - 1, b.until).filter((w) => !w.races.length)
+          const goals = first ? MILESTONES.filter((m) => m.week >= b.from && m.week <= b.until).flatMap((m) => {
+            const f = milestoneFactor(first, settings.goalMinutes, m.share)
+            const race = m.race && plan.races.find((r) => r.id === m.race && r.status !== 'niet' && r.runKm === r.km)
+            if (!f || (m.race && !race)) return []
+            return [race ? t(`Richtpunt halve: ${formatHours(predict(first, race.runKm) * f)}`, `Target for the half: ${formatHours(predict(first, race.runKm) * f)}`) : t(`Richtpunt hertest: ${formatPace(paceOf(first) * f)} per km`, `Target for the retest: ${formatPace(paceOf(first) * f)} per km`)]
+          }) : []
+          const active = week >= b.from && week <= b.until
+          return (
+            <li key={b.until} className={active ? 'active' : b.until < week ? 'past' : undefined}>
+              <button onClick={() => onWeek(active ? week : b.from)} aria-current={active ? 'step' : undefined}>
+                <small className="muted">{formatShort(weekStart(b.from))} {t('t/m', 'to')} {formatShort(addDays(weekStart(b.until), 6))}{active && t(', nu', ', now')}</small>
+                <b>{b.title}</b>
+                <span>{b.key}</span>
+                <span>{t(`Lange loop tot ${formatKm(Math.max(...weeks.map((w) => w.longKm)))} km`, `Long run up to ${formatKm(Math.max(...weeks.map((w) => w.longKm)))} km`)}</span>
+                {goals.map((x) => <span className="target" key={x}>{x}</span>)}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      {first && settings.goalMinutes > 0 && milestoneFactor(first, settings.goalMinutes, 1) && <p className="muted">{t('Hertests loop je met dezelfde hartslag als je 0-meting. Haal je een richtpunt niet, dan passen we je doel aan en niet je rust.', 'You run retests at the same heart rate as your baseline. If you miss a target, we adjust the goal, not your rest.')}</p>}
+    </section>
+  )
+}
+
 function PaceCard({ paces: p }: { paces: Paces }) {
   const rows = [
     { name: t('Rustig', 'Easy'), feel: t('heel gesprek voeren', 'full conversation'), pace: p.easy, hr: p.easyHr && t(`tot ${p.easyHr}`, `up to ${p.easyHr}`) },
     { name: t('Marathon', 'Marathon'), feel: t('hele zinnen zeggen', 'full sentences'), pace: p.marathon },
     { name: 'Tempo', feel: t('een paar woorden', 'a few words'), pace: p.tempo, hr: p.tempoHr && `${p.tempoHr[0]}–${p.tempoHr[1]}` },
-    { name: t('Interval', 'Interval'), feel: t('praten lukt niet', 'cannot talk'), pace: p.interval },
   ]
   return (
     <section className="card">

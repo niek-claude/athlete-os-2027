@@ -117,7 +117,7 @@ function calm(s: Session, [short, long]: readonly [number, number], why: string)
   const km = s.km && Math.min(s.km, Math.max(RULES.minKm, halfDown(s.km * long)))
   const full = s.work ? Math.min(s.minutes!, easyMinutes(Math.max(1, s.week))) : s.minutes
   const minutes = full && Math.min(full, Math.max(RULES.minMinutes, Math.floor((full * short) / 5) * 5))
-  const fast = Boolean(s.work || s.finishKm || s.kind === 'heuvels')
+  const fast = Boolean(s.work || s.finishKm)
   if (km === s.km && minutes === s.minutes && !fast) return
   mark(s, why)
   if (s.kind !== 'lang' && fast) Object.assign(s, easyRun())
@@ -146,13 +146,13 @@ export function currentPaces(settings: Pick<Settings, 'tests' | 'goalMinutes'>, 
     if (l.feeling === 'zwaar' || (p.easyHr && l.hr && l.hr > p.easyHr + 3)) easy += 10
     else if (l.feeling === 'makkelijk') easy -= 5
   }
-  for (const l of runs.filter(isFast).slice(-4)) {
+  for (const l of runs.filter((x) => isFast(x) && sessions.get(x.sessionId!)!.work?.type !== 'heuvels').slice(-4)) {
     if (l.feeling === 'zwaar' || l.blocks! < (l.blocksPlanned ?? l.blocks!)) fast += 10
     else if (l.feeling === 'makkelijk') fast -= 5
   }
   const shift = ([a, b]: Range, by: number): Range => [a + by, b + by]
   const clamp = (n: number) => Math.min(30, Math.max(-15, n))
-  return { ...p, easy: shift(p.easy, clamp(easy)), tempo: shift(p.tempo, clamp(fast)), interval: shift(p.interval, clamp(fast)) }
+  return { ...p, easy: shift(p.easy, clamp(easy)), tempo: shift(p.tempo, clamp(fast)) }
 }
 
 export interface Change { date: ISODate; title: string; from: string; to: string }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DECISIONS, LONG_KM } from '../src/data/schema'
+import { DECISIONS, EASY_MINUTES, LONG_KM, PHASES, WORKOUTS } from '../src/data/schema'
 import { RACES } from '../src/data/wedstrijden'
 import { defaultSettings } from '../src/lib/backup'
 import { daysBetween, weekday } from '../src/lib/dates'
@@ -30,16 +30,35 @@ describe('schema', () => {
     expect(plan().weeks.map((w) => w.longKm)).toEqual(LONG_KM)
   })
   it('volgt de minuten per week', () => {
-    const min = (n: number) => week(n).sessions.find((s) => s.id === `w${n}-b`)!.minutes
-    expect([1, 2, 3, 4, 5, 13, 14, 19, 20, 32, 33, 36, 37, 39, 40, 42, 52].map(min)).toEqual([25, 25, 30, 30, 35, 35, 40, 40, 45, 45, 50, 50, 35, 35, 20, 30, 30])
+    for (const w of plan().weeks) if (w.week !== 41) expect(w.sessions.find((s) => s.id === `w${w.week}-b`)!.minutes).toBe(EASY_MINUTES[w.week - 1])
+    expect([EASY_MINUTES.length, LONG_KM.length]).toEqual([52, 52])
   })
   it('traint standaard op dinsdag, donderdag en zondag', () => {
     for (const w of plan().weeks.filter((x) => !x.races.length)) expect(w.sessions.map((s) => weekday(s.date))).toEqual([1, 3, 6])
   })
-  it('wisselt heuvels en rugzak af in week 22 tot en met 30', () => {
-    const kinds = plan().weeks.map((w) => w.sessions[0]!.kind)
-    expect(kinds.slice(21, 30)).toEqual(['heuvels', 'rugzak', 'heuvels', 'rugzak', 'heuvels', 'rugzak', 'heuvels', 'rugzak', 'heuvels'])
-    expect(kinds.filter((k) => k === 'heuvels' || k === 'rugzak')).toHaveLength(9)
+  it('heeft per blok één soort training, die alleen maar groeit', () => {
+    let from = 1
+    for (const p of PHASES.filter((x) => x.until > 0 && x.until < 38)) {
+      const main = Object.entries(WORKOUTS).filter(([w]) => Number(w) >= from && Number(w) <= p.until).map(([, x]) => x).filter((x) => !['test', 'versnellingen'].includes(x.type))
+      expect(new Set(main.map((x) => x.type)).size, p.title).toBeLessThanOrEqual(1)
+      main.forEach((x, i) => i && expect(x.reps * x.work, p.title).toBeGreaterThanOrEqual(main[i - 1]!.reps * main[i - 1]!.work))
+      from = p.until + 1
+    }
+  })
+  it('bouwt nooit langer dan vier weken door zonder lichtere week', () => {
+    let up = 0
+    LONG_KM.slice(0, 40).forEach((km, i) => {
+      up = i && km < LONG_KM[i - 1]! ? 0 : up + 1
+      expect(up, `week ${i + 1}`).toBeLessThanOrEqual(4)
+    })
+  })
+  it('laat trainingslopen hooguit drie km verder gaan dan de langste van de laatste zes weken', () => {
+    LONG_KM.slice(0, 39).forEach((km, i) => {
+      if (i && !RACES.some((r) => weekOf(r.date) === i + 1)) expect(km - Math.max(...LONG_KM.slice(Math.max(0, i - 6), i)), `week ${i + 1}`).toBeLessThanOrEqual(3)
+    })
+  })
+  it('waarschuwt de krachttrainer voor de belangrijkste loop', () => {
+    expect(week(9).strength[0]!.detail).toMatch(/belangrijkste loop/)
   })
   it('begint na de hoofddoelen met 30 minuten wandelen', () => {
     const rec = plan().weeks.flatMap((w) => w.sessions).filter((s) => s.kind === 'herstel')
@@ -181,7 +200,7 @@ describe('eerstvolgende training', () => {
     expect(p.runUp.map((s) => s.date)).toEqual(['2026-12-27', '2026-12-29', '2026-12-31', '2027-01-03'])
     expect(nextSession(p, [log({ date: '2026-12-27' })], '2026-12-27')?.date).toBe('2026-12-29')
     expect(nextSession(p, [], '2027-01-04')).toMatchObject({ id: 'w1-kracht-1' })
-    expect(nextSession(p, [], '2027-01-05')).toMatchObject({ id: 'w1-a', date: '2027-01-05', minutes: 25 })
+    expect(nextSession(p, [], '2027-01-05')).toMatchObject({ id: 'w1-a', date: '2027-01-05', minutes: 30 })
   })
   it('gaat na loggen door naar de volgende', () => {
     expect(nextSession(p, [log({ sessionId: 'w1-a' })], '2027-01-05')?.id).toBe('w1-b')
@@ -190,7 +209,7 @@ describe('eerstvolgende training', () => {
   it('haalt een gemiste training niet in en telt hem nergens bij op', () => {
     const next = nextSession(p, [], '2027-01-06')!
     expect(next.id).toBe('w1-b')
-    expect(next.minutes).toBe(25)
+    expect(next.minutes).toBe(30)
   })
   it('streept een run van dezelfde dag af, maar krav maga niet', () => {
     const s = p.weeks[0]!.sessions[0]!

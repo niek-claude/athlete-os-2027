@@ -23,7 +23,6 @@ export interface Paces {
   /** Seconden per km, op 5 seconden afgerond. */
   easy: Range
   tempo: Range
-  interval: Range
   marathon: Range
   /** Hartslag: bovengrens voor rustig, en het gebied voor tempoblokken. */
   easyHr?: number
@@ -47,17 +46,21 @@ export function pacesFrom(tests: RunTest[], goalMinutes: number): Paces | null {
   const goal = goalMinutes * 60
   const goalFar = goal > 0 && goal < estimate * REACH
   const marathon = (goal && !goalFar ? goal : estimate) / MARATHON_KM
-  const five = predict(test, 5) / 5
   // Alleen een stevige meting zegt iets over je tempohartslag.
   const hr = test.hr && (test.effort ?? 7) >= 6 ? test.hr : undefined
   return {
     easy: [round(hour * 1.18), round(hour * 1.32)],
     tempo: [round(hour * 0.98), round(hour * 1.02)],
-    interval: [round(five * 0.98), round(five * 1.01)],
     marathon: [round(marathon) - 5, round(marathon) + 5],
     ...(hr && { easyHr: Math.round(hr * 0.89), tempoHr: [hr - 4, hr + 3] as Range }),
     estimate, goalFar,
   }
+}
+
+/** Tempo van een meting, een stuk op weg naar je doeltijd. Zonder doeltijd, of als je er al bent: null. */
+export function milestoneFactor(first: RunTest, goalMinutes: number, share: number): number | null {
+  const ratio = (goalMinutes * 60) / predict(first, MARATHON_KM)
+  return goalMinutes && ratio < 1 ? 1 - share * (1 - ratio) : null
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

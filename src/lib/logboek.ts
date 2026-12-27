@@ -37,7 +37,6 @@ export const sortLogs = (logs: TrainingLog[]) => [...logs].sort((a, b) => b.date
 export function sportFor(s: Session): Sport {
   if (s.kind === 'kracht') return 'kracht'
   if (s.kind === 'herstel') return 'wandelen'
-  if (s.kind === 'rugzak') return 'ruck'
   return s.race?.kind === 'trail' ? 'trail' : 'hardlopen'
 }
 

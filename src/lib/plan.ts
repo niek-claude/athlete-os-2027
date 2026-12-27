@@ -1,4 +1,4 @@
-import { COOL_DOWN, DECISIONS, EASY_MINUTES, EASY_ONLY_WEEKS, FAST_FINISH, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_UP_START, RUN_WALK_UNTIL, WARM_UP, WEEKS, WORKOUTS } from '../data/schema'
+import { COOL_DOWN, DECISIONS, EASY_MINUTES, EASY_ONLY_WEEKS, FAST_FINISH, FULL_RECOVERY_RACE, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_UP_MINUTES, RUN_UP_START, RUN_WALK_UNTIL, WARM_UP, WEEKS, WORKOUTS } from '../data/schema'
 import { RACES } from '../data/wedstrijden'
 import { addDays, daysBetween, weekday } from './dates'
 import { adapt } from './bijstellen'
@@ -13,7 +13,7 @@ export const PLAN_END = addDays(PLAN_START, WEEKS * 7 - 1)
 /** Weeknummer in het plan. Kan buiten 1-52 vallen. */
 export const weekOf = (d: ISODate): number => Math.floor(daysBetween(PLAN_START, d) / 7) + 1
 export const weekStart = (week: number): ISODate => addDays(PLAN_START, (week - 1) * 7)
-export const easyMinutes = (week: number): number => EASY_MINUTES.find(([until]) => week <= until)![1]
+export const easyMinutes = (week: number): number => EASY_MINUTES[Math.min(WEEKS, Math.max(1, week)) - 1]!
 
 export interface Outcome {
   answer: Answer
@@ -287,7 +287,7 @@ function weekSessions(week: number, buildWeek: number, longKm: number, minutes: 
   }
   const easy = [...days.easy].sort((a, b) => a - b).map(place).filter((d): d is ISODate => d !== null).sort()
   easy.forEach((date, i) => {
-    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(week, buildWeek, i), ...(i === 0 && ready && WORKOUTS[week] && workoutSession(WORKOUTS[week], minutes)) })
+    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(buildWeek), ...(i === 0 && ready && WORKOUTS[week] && workoutSession(WORKOUTS[week], minutes)) })
   })
   return sessions.sort((a, b) => a.date.localeCompare(b.date))
 }
@@ -310,6 +310,7 @@ function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays, 
     id: `w${w.week}-kracht-${i + 1}`, week: w.week, date, kind: 'kracht', title: partner ? t(`Kracht met ${partner}`, `Strength with ${partner}`) : t('Krachttraining', 'Strength training'),
     detail: recovering ? t(`Je herstelt van een hoofddoel. Vraag ${who} om het licht te houden.`, `You are recovering from a main goal. Ask ${who} to keep it light.`)
       : w.races.length ? t(`Wedstrijdweek. Vraag ${who} om je benen te sparen.`, `Race week. Ask ${who} to spare your legs.`)
+      : w.sessions.some((s) => s.work && s.work.work > 0 && s.date === addDays(date, 1)) ? t(`Morgen is je belangrijkste loop van de week. Vraag ${who} om je benen te sparen.`, `Tomorrow is your key run of the week. Ask ${who} to spare your legs.`)
       : t(`Vertel ${who} wat je deze week loopt, dan stem je het samen af.`, `Tell ${who} what you are running this week, so you can plan it together.`),
   }))
 }
@@ -320,16 +321,11 @@ export const allSessions = (w: PlanWeek): Session[] => [...w.sessions, ...w.stre
 function runUpSessions(days: TrainingDays): Session[] {
   return Array.from({ length: daysBetween(RUN_UP_START, PLAN_START) }, (_, i) => addDays(RUN_UP_START, i))
     .filter((date) => [...days.easy, days.long].includes(weekday(date)))
-    .map((date) => ({ id: `aanloop-${date}`, week: weekOf(date), date, minutes: easyMinutes(1), ...easyKind(1, 1, 0), title: t('Hardlopen', 'Running') }))
+    .map((date) => ({ id: `aanloop-${date}`, week: weekOf(date), date, minutes: RUN_UP_MINUTES, ...easyKind(1), title: t('Hardlopen', 'Running') }))
 }
 
-function easyKind(week: number, buildWeek: number, slot: number): { kind: SessionKind; title: string; detail: string } {
+function easyKind(buildWeek: number): { kind: SessionKind; title: string; detail: string } {
   if (buildWeek <= RUN_WALK_UNTIL) return { kind: 'rennen-wandelen', title: t('Rennen en wandelen', 'Run and walk'), detail: t('Wissel 4 minuten rennen af met 1 minuut wandelen.', 'Alternate 4 minutes of running with 1 minute of walking.') }
-  if (slot === 0 && week >= HILLS.from && week <= HILLS.to) {
-    return (week - HILLS.from) % 2 === 0
-      ? { kind: 'heuvels', title: t('Heuvels of trappen', 'Hills or stairs'), detail: t('Rustig omhoog, wandelend naar beneden. Goed voor Polen.', 'Easy up, walk down. Good for Poland.') }
-      : { kind: 'rugzak', title: t('Wandelen met rugzak', 'Walk with a backpack'), detail: t('Stevig wandelen met een lichte rugzak. Goed voor Polen.', 'Brisk walking with a light backpack. Good for Poland.') }
-  }
   return easyRun()
 }
 
@@ -345,7 +341,7 @@ function workoutSession(w: Workout, easy: number): Pick<Session, 'kind' | 'title
   const text: Record<WorkoutType, [string, string]> = {
     versnellingen: [t('Rustig met versnellingen', 'Easy with strides'), t(`Rustige loop met ${w.reps} korte versnellingen aan het eind.`, `Easy run with ${w.reps} short strides at the end.`)],
     tempo: [t('Tempoblokken', 'Tempo blocks'), t(`${blocks} stevig, maar onder controle.`, `${blocks} brisk, but under control.`)],
-    interval: [t('Intervallen', 'Intervals'), t(`${blocks} vlot, met ${w.rest} minuten rust ertussen.`, `${blocks} fast, with ${w.rest} minutes of rest in between.`)],
+    heuvels: [t('Heuvels', 'Hills'), t(`${blocks} omhoog, wandelend naar beneden.`, `${blocks} uphill, walking back down.`)],
     marathon: [t('Marathontempo', 'Marathon pace'), t(`${blocks} op het tempo van Eindhoven.`, `${blocks} at your Eindhoven pace.`)],
     test: [t('Hertest', 'Retest'), t(`${w.work} minuten zoals bij je 0-meting. Zo zie je hoeveel je vooruitgaat.`, `${w.work} minutes like your baseline test. It shows how much you improve.`)],
   }
@@ -378,7 +374,6 @@ export function isDone(s: Session, logs: TrainingLog[]): boolean {
     if (l.date !== s.date) return false
     if (s.kind === 'kracht') return l.sport === 'kracht'
     if (s.kind === 'herstel') return l.sport === 'wandelen'
-    if (s.kind === 'rugzak') return l.sport === 'ruck'
     return l.sport === 'hardlopen' || l.sport === 'trail'
   })
 }

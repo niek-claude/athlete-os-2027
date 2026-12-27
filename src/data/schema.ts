@@ -7,18 +7,33 @@ export const PLAN_START = '2027-01-04'
 export const RUN_UP_START = '2026-12-27'
 export const WEEKS = 52
 
-/** Lange loop per week in km. In een wedstrijdweek is de wedstrijd de lange loop. */
+/**
+ * Lange loop per week in km. In een wedstrijdweek is de wedstrijd de lange loop.
+ * Vaste lijn: twee tot vier weken opbouwen, dan een lichtere week.
+ */
 export const LONG_KM: number[] = [
-  6, 6, 7, 5, 7, 5, 7, 8, 9, 10, 10, 8, 10, // week 1-13
-  12, 14, 16, 18, 10, 21.1, 8, 12, 14, 13, 16, 18, 12, // week 14-26
-  17, 18, 20, 14, 20.7, 12, 22, 25, 16, 28, 16.1, 18, 12, // week 27-39
-  42.2, 4, 5, 6, 8, 8, 10, 5, 12, 15, 8, 8, 8, // week 40-52
+  6, 7, 8, 5, 8, 5, // 1-6 wennen
+  9, 10, 11, 8, 10, 12, 10, // 7-13 basis
+  14, 15, 16, 18, 12, 21.1, // 14-19 halve
+  8, 12, // 20-21 herstel
+  14, 13, 16, 18, 13, 17, 19, 21, 14, 20.7, // 22-31 heuvels
+  14, 22, 25, 16, 28, 16.1, // 32-37 marathon
+  18, 12, 42.2, // 38-40 afbouw
+  4, 5, 6, 8, 8, 10, 5, 12, 15, 8, 8, 8, // 41-52
 ]
 
-/** Duur van een rustige training: [t/m week, minuten]. */
-export const EASY_MINUTES: [number, number][] = [
-  [2, 25], [4, 30], [13, 35], [19, 40], [32, 45], [34, 50], [35, 40], [36, 50], [39, 35], [40, 20], [52, 30],
+/** Rustige loop per week in minuten. Beweegt mee met opbouwen en herstellen. */
+export const EASY_MINUTES: number[] = [
+  30, 30, 35, 30, 35, 30,
+  40, 40, 45, 35, 35, 45, 35,
+  45, 45, 50, 45, 35, 30,
+  30, 40,
+  45, 40, 50, 50, 40, 40, 50, 50, 40, 30,
+  40, 50, 50, 40, 55, 40,
+  40, 30, 20,
+  30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
 ]
+export const RUN_UP_MINUTES = 25
 
 /** T/m deze week wissel je 4 minuten rennen af met 1 minuut wandelen. */
 export const RUN_WALK_UNTIL = 2
@@ -26,46 +41,56 @@ export const RUN_WALK_UNTIL = 2
 /** Eerst zoveel weken alleen rustig lopen: je pezen wennen langzamer dan je conditie. */
 export const EASY_ONLY_WEEKS = 6
 
-/** De eerste training van de week met een doel. Weken zonder regel zijn rustig, een wedstrijd of heuvels. */
+const strides: Workout = { type: 'versnellingen', reps: 6, work: 0, rest: 0 }
+const test: Workout = { type: 'test', reps: 1, work: 30, rest: 0 }
+const tempo = (reps: number, work: number): Workout => ({ type: 'tempo', reps, work, rest: work >= 10 ? 3 : 2 })
+const hills = (reps: number, work: number): Workout => ({ type: 'heuvels', reps, work, rest: work + 1 })
+const marathon = (reps: number, work: number): Workout => ({ type: 'marathon', reps, work, rest: 3 })
+
+/** De belangrijkste doordeweekse training. Elk blok heeft één soort, die steeds een stap langer wordt. */
 export const WORKOUTS: Record<number, Workout> = {
-  7: { type: 'test', reps: 1, work: 30, rest: 0 },
-  8: { type: 'versnellingen', reps: 6, work: 0, rest: 0 },
-  9: { type: 'tempo', reps: 3, work: 5, rest: 2 },
-  10: { type: 'interval', reps: 6, work: 1, rest: 2 },
-  12: { type: 'test', reps: 1, work: 30, rest: 0 },
-  14: { type: 'tempo', reps: 3, work: 6, rest: 2 },
-  15: { type: 'interval', reps: 5, work: 2, rest: 2 },
-  16: { type: 'test', reps: 1, work: 30, rest: 0 },
-  17: { type: 'tempo', reps: 3, work: 8, rest: 2 },
-  18: { type: 'interval', reps: 4, work: 2, rest: 2 },
-  21: { type: 'versnellingen', reps: 6, work: 0, rest: 0 },
-  33: { type: 'test', reps: 1, work: 30, rest: 0 },
-  34: { type: 'marathon', reps: 2, work: 15, rest: 3 },
-  35: { type: 'versnellingen', reps: 6, work: 0, rest: 0 },
-  38: { type: 'versnellingen', reps: 6, work: 0, rest: 0 },
-  39: { type: 'marathon', reps: 2, work: 8, rest: 2 },
+  // Basis: 15, 18, 24 minuten tempo
+  7: test, 8: tempo(3, 5), 9: tempo(3, 6), 10: strides, 12: tempo(3, 8),
+  // Halve: 24, 30, 30 minuten tempo in steeds langere blokken
+  14: test, 15: tempo(2, 12), 16: tempo(3, 10), 17: tempo(2, 15), 18: strides,
+  21: strides,
+  // Heuvels: 6, 8, 10, 12, 14 minuten omhoog
+  22: hills(6, 1), 24: hills(8, 1), 25: hills(10, 1), 26: strides, 28: hills(6, 2), 29: hills(7, 2), 30: strides,
+  // Marathon: doordeweeks 30 en 40 minuten op tempo, om en om met de lange loop
+  33: test, 34: marathon(2, 15), 35: strides, 36: marathon(2, 20),
+  38: strides, 39: marathon(2, 8),
 }
 export const WARM_UP = 10
 export const COOL_DOWN = { normal: 10, test: 5 }
 
 /** Lange lopen waarvan je de laatste km op marathontempo loopt: [week, km]. */
-export const FAST_FINISH: Record<number, number> = { 35: 6, 38: 8 }
+export const FAST_FINISH: Record<number, number> = { 35: 8, 38: 10 }
 
-/** Waar je naartoe werkt: [t/m week, titel, uitleg]. */
-export const PHASES: { until: number; title: string; text: string }[] = [
+export interface Phase {
+  until: number
+  title: string
+  /** Waarom dit blok er is. */
+  text: string
+  /** Hoe de training met een doel groeit. */
+  key?: string
+}
+/** De blokken van 0-meting tot marathon. */
+export const PHASES: Phase[] = [
   { until: 0, get title() { return t('Aanloop', 'Run-up') }, get text() { return t('Korte, rustige loops om weer te wennen.', 'Short, easy runs to get used to it again.') } },
-  { until: 6, get title() { return t('Weer wennen', 'Getting used to it') }, get text() { return t('Alleen rustig lopen. Je conditie komt snel terug, je pezen hebben langer nodig.', 'Easy running only. Your fitness comes back fast, your tendons need longer.') } },
-  { until: 13, get title() { return t('Basis bouwen', 'Building a base') }, get text() { return t('Eén keer per week iets sneller. De rest blijft rustig.', 'A bit faster once a week. The rest stays easy.') } },
-  { until: 19, get title() { return t('Naar de halve in mei', 'Towards the half in May') }, get text() { return t('Langere tempoblokken en een lange loop tot 18 km.', 'Longer tempo blocks and a long run up to 18 km.') } },
-  { until: 21, get title() { return t('Herstellen', 'Recovering') }, get text() { return t('Even gas terug na de halve.', 'Easing off after the half.') } },
-  { until: 31, get title() { return t('Kracht in je benen', 'Strength in your legs') }, get text() { return t('Heuvels en rugzak voor Polen. Dat maakt je ook sterker voor de marathon.', 'Hills and backpack for Poland. It also makes you stronger for the marathon.') } },
-  { until: 37, get title() { return t('Marathonopbouw', 'Marathon build') }, get text() { return t('De langste lopen van het jaar en wennen aan je marathontempo.', 'The longest runs of the year and getting used to your marathon pace.') } },
-  { until: 40, get title() { return t('Fris aan de start', 'Fresh at the start') }, get text() { return t('Minder km, zodat je uitgerust bent op 10 oktober.', 'Fewer km, so you are rested on 10 October.') } },
+  { until: 6, get title() { return t('Weer wennen', 'Getting used to it') }, get text() { return t('Alles rustig. Je conditie is er al, je pezen moeten nog volgen.', 'Everything easy. Your fitness is there, your tendons still have to follow.') }, get key() { return t('3 keer rustig lopen', '3 easy runs') } },
+  { until: 13, get title() { return t('Basis', 'Base') }, get text() { return t('Je leert een stevig tempo beheerst vol te houden.', 'You learn to hold a brisk pace under control.') }, get key() { return t('Tempo van 15 naar 24 minuten', 'Tempo from 15 to 24 minutes') } },
+  { until: 19, get title() { return t('Halve marathon', 'Half marathon') }, get text() { return t('Dezelfde inspanning, in steeds langere blokken.', 'The same effort, in longer and longer blocks.') }, get key() { return t('Tempo naar 30 minuten', 'Tempo up to 30 minutes') } },
+  { until: 21, get title() { return t('Herstel', 'Recovery') }, get text() { return t('Twee lichte weken, zodat je de winst vasthoudt.', 'Two light weeks, so you keep what you gained.') }, get key() { return t('Wandelen en rustig lopen', 'Walking and easy running') } },
+  { until: 31, get title() { return t('Heuvels', 'Hills') }, get text() { return t('Sterke benen voor Polen, en voor de laatste 10 km in Eindhoven.', 'Strong legs for Poland, and for the last 10 km in Eindhoven.') }, get key() { return t('Heuvels van 6 naar 14 minuten omhoog', 'Hills from 6 to 14 minutes uphill') } },
+  { until: 37, get title() { return t('Marathon', 'Marathon') }, get text() { return t('Lang lopen en je marathontempo leren kennen.', 'Running long and getting to know your marathon pace.') }, get key() { return t('Marathontempo van 30 minuten naar 16 km', 'Marathon pace from 30 minutes to 16 km') } },
+  { until: 40, get title() { return t('Afbouwen', 'Tapering') }, get text() { return t('Minder km, zelfde tempo. Zo sta je uitgerust aan de start.', 'Fewer km, same pace. That way you start rested.') }, get key() { return t('Kort op marathontempo', 'Short at marathon pace') } },
   { until: 52, get title() { return t('Herstel en plezier', 'Recovery and fun') }, get text() { return t('Eerst wandelen en daarna rustig weer opbouwen.', 'Walking first, then building up gently again.') } },
 ]
 
-/** In deze weken is één van de twee trainingen heuvels, om de week een rugzakwandeling. */
-export const HILLS = { from: 22, to: 30 }
+/** Hoeveel van de weg naar je doeltijd je op deze momenten hebt afgelegd. */
+export const MILESTONES: { week: number; share: number; race?: string }[] = [
+  { week: 7, share: 0.2 }, { week: 14, share: 0.45 }, { week: 19, share: 0.6, race: 'bijlmer' }, { week: 33, share: 0.9 },
+]
 
 /** Na deze wedstrijd zijn beide trainingen in de week erna 30 minuten wandelen. */
 export const FULL_RECOVERY_RACE = 'eindhoven'
@@ -76,7 +101,7 @@ export const RECOVERY_MINUTES = 30
  * vanaf `restartKm` geleidelijk op tot het weer op het gewone schema zit.
  */
 export const DECISIONS: Decision[] = [
-  { id: 'feb', date: '2027-02-28', get question() { return t('8 km zonder pijn?', '8 km without pain?') }, askKm: 8, get yes() { return t('10 km in maart en april', '10 km in March and April') }, get no() { return t('5 km in maart en april', '5 km in March and April') }, raceIds: ['amstelveen', 'amersfoort'], noKm: 5, restartKm: 5 },
+  { id: 'feb', date: '2027-02-28', get question() { return t('10 km zonder pijn?', '10 km without pain?') }, askKm: 10, get yes() { return t('10 km in maart en april', '10 km in March and April') }, get no() { return t('5 km in maart en april', '5 km in March and April') }, raceIds: ['amstelveen', 'amersfoort'], noKm: 5, restartKm: 5 },
   { id: 'apr', date: '2027-04-25', get question() { return t('16 km rustig?', '16 km at an easy pace?') }, askKm: 16, get yes() { return t('Halve in mei', 'Half marathon in May') }, get no() { return t('10 km in mei', '10 km in May') }, raceIds: ['bijlmer'], noKm: 10, restartKm: 8 },
   { id: 'aug', date: '2027-08-29', get question() { return t('25 km zonder klachten?', '25 km without complaints?') }, askKm: 25, get yes() { return t('Hele in Eindhoven', 'Full marathon in Eindhoven') }, get no() { return t('Halve in Eindhoven', 'Half marathon in Eindhoven') }, raceIds: ['eindhoven'], noKm: 21.1, restartKm: 14 },
 ]

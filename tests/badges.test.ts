@@ -69,7 +69,7 @@ describe('weekreeks', () => {
 })
 
 it('bouwt na Polen op met een rustige week ertussen', () => {
-  expect(LONG_KM.slice(31, 40)).toEqual([12, 22, 25, 16, 28, 16.1, 18, 12, 42.2])
+  expect(LONG_KM.slice(31, 40)).toEqual([14, 22, 25, 16, 28, 16.1, 18, 12, 42.2])
   expect(LONG_KM).toHaveLength(52)
   expect(plan.weeks.filter((w) => w.bigJump)).toEqual([])
 })

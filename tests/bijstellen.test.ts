@@ -24,47 +24,47 @@ const skip = (reason: SkipReason) => ({ skips: { 'w9-a': { date: addDays(weekSta
 describe('schema reageert op je laatste training', () => {
   it('blijft gelijk als het goed ging', () => {
     const { p, b, long, next } = after({ pain: 'nee' })
-    expect([b.minutes, long.km, next.kind]).toEqual([35, 9, 'doel'])
+    expect([b.minutes, long.km, next.kind]).toEqual([45, 11, 'doel'])
     expect(p.weeks.every((w) => w.sessions.every((s) => !s.change))).toBe(true)
   })
   it('maakt na een zware loop alleen de volgende training korter', () => {
     const { b, long, next } = after({ feeling: 'zwaar' })
-    expect(b).toMatchObject({ minutes: 25, change: { was: '35 min' } })
-    expect([long.km, next.kind]).toEqual([9, 'doel'])
+    expect(b).toMatchObject({ minutes: 30, change: { was: '45 min' } })
+    expect([long.km, next.kind]).toEqual([11, 'doel'])
   })
-  it('telt zwaar en pijn niet dubbel', () => expect(after({ pain: 'beetje', feeling: 'zwaar' }).b.minutes).toBe(25))
+  it('telt zwaar en pijn niet dubbel', () => expect(after({ pain: 'beetje', feeling: 'zwaar' }).b.minutes).toBe(30))
   it('begint na pijn met wandelen en houdt een week rustig', () => {
     const { p, b, long, next } = after({ pain: 'ja', painAt: 'knie' })
     expect(b).toMatchObject({ kind: 'herstel', minutes: 20 })
-    expect(long.km).toBe(7)
+    expect(long.km).toBe(8.5)
     expect(next).toMatchObject({ kind: 'rustig', work: undefined })
-    expect(p.weeks[8]).toMatchObject({ longKm: 7, originalKm: 9, adjustment: { reason: 'te-veel' } })
+    expect(p.weeks[8]).toMatchObject({ longKm: 8.5, originalKm: 11, adjustment: { reason: 'te-veel' } })
     expect(p.weeks[9]!.sessions[2]!.change).toBeUndefined()
   })
   it('bouwt rustig op zodra de pijn weg is', () => {
     const logs = [...base, run(9, 1, { pain: 'ja' }), { ...run(9, 3, { pain: 'nee' }), sport: 'wandelen' as const, km: undefined, minutes: 20 }]
     const s = buildPlan(defaultSettings, logs, addDays(weekStart(9), 3)).weeks
-    expect(s[8]!.sessions[2]).toMatchObject({ kind: 'lang', km: 7 })
+    expect(s[8]!.sessions[2]).toMatchObject({ kind: 'lang', km: 8.5 })
     expect(s[9]!.sessions[1]!.change).toBeUndefined()
   })
   it('haalt bij een beetje pijn het snelle werk een week weg', () => {
     const { b, long, next } = after({ pain: 'beetje' })
-    expect([b.minutes, long.km, next.work]).toEqual([25, 7, undefined])
+    expect([b.minutes, long.km, next.work]).toEqual([30, 8.5, undefined])
   })
   it('geeft na drie makkelijke lopen vijf minuten extra, maar niet in de eerste weken', () => {
     const easy = { feeling: 'makkelijk' as const }
     const logs = [...upTo(8).map((l) => ({ ...l, ...easy })), run(9, 1, easy)]
     const p = buildPlan(defaultSettings, logs, addDays(weekStart(9), 1))
-    expect(p.weeks[8]!.sessions[1]!.minutes).toBe(40)
-    expect(p.weeks[8]!.sessions[2]!.km).toBe(9)
+    expect(p.weeks[8]!.sessions[1]!.minutes).toBe(50)
+    expect(p.weeks[8]!.sessions[2]!.km).toBe(11)
     const early = buildPlan(defaultSettings, upTo(3).map((l) => ({ ...l, ...easy })), weekStart(4))
     expect(early.weeks[3]!.sessions.every((s) => !s.change)).toBe(true)
   })
   it('kijkt bij overslaan naar de reden en haalt niets in', () => {
     const at = (r: SkipReason) => buildPlan({ ...defaultSettings, ...skip(r) }, base, addDays(weekStart(9), 1))
-    expect(at('tijd').weeks[8]!.sessions[1]!.minutes).toBe(35)
-    expect(at('moe').weeks[8]!.sessions[1]!.minutes).toBe(25)
-    expect(at('ziek').weeks[8]!.sessions[1]!.minutes).toBe(20)
+    expect(at('tijd').weeks[8]!.sessions[1]!.minutes).toBe(45)
+    expect(at('moe').weeks[8]!.sessions[1]!.minutes).toBe(30)
+    expect(at('ziek').weeks[8]!.sessions[1]!.minutes).toBe(25)
     expect(at('pijn').weeks[8]!.sessions[1]!.kind).toBe('herstel')
     expect(at('tijd').weeks[8]!.sessions[0]!.skipped).toBe('tijd')
     expect(nextSession(at('tijd'), base, addDays(weekStart(9), 1))!.id).toBe('w9-b')
@@ -80,7 +80,7 @@ describe('schema reageert op je laatste training', () => {
     expect(race.change!.why).toMatch(/Start alleen/)
   })
   it('verandert niets als je de automatische aanpassing uitzet', () => {
-    expect(after({ pain: 'ja' }, { dynamic: false }).b.minutes).toBe(35)
+    expect(after({ pain: 'ja' }, { dynamic: false }).b.minutes).toBe(45)
   })
   it('gaat zonder nieuwe updates na een week weer gewoon verder', () => {
     const p = buildPlan(defaultSettings, [...base, run(9, 1, { pain: 'ja' })], addDays(weekStart(9), 9))
@@ -110,7 +110,7 @@ describe('uitkomst na een update', () => {
     const log = run(9, 1, { pain: 'ja' })
     const o = compare(state(base), state([...base, log]), now, log)
     expect(o.why).toContain('Je had pijn.')
-    expect(o.changes[0]).toMatchObject({ from: 'Rustige loop, 35 min', to: 'Herstelwandeling, 20 min' })
+    expect(o.changes[0]).toMatchObject({ from: 'Rustige loop, 45 min', to: 'Herstelwandeling, 20 min' })
     expect(o.notes[0]).toMatch(/fysio/)
     const fine = run(9, 1)
     expect(compare(state(base), state([...base, fine]), now, fine)).toEqual({ why: [], changes: [], notes: [] })

@@ -57,9 +57,9 @@ export interface TrainingDays {
   strength: number[]
 }
 
-export type SessionKind = 'rustig' | 'rennen-wandelen' | 'heuvels' | 'rugzak' | 'herstel' | 'lang' | 'wedstrijd' | 'kracht' | 'doel'
+export type SessionKind = 'rustig' | 'rennen-wandelen' | 'herstel' | 'lang' | 'wedstrijd' | 'kracht' | 'doel'
 
-export type WorkoutType = 'versnellingen' | 'tempo' | 'interval' | 'marathon' | 'test'
+export type WorkoutType = 'versnellingen' | 'tempo' | 'heuvels' | 'marathon' | 'test'
 export interface Workout {
   type: WorkoutType
   reps: number

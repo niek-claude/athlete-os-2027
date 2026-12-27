@@ -106,8 +106,8 @@ describe('instellingen', () => {
 describe('zelf een week lichter maken', () => {
   const plan = buildPlan({ ...defaultSettings, lighterWeeks: [9] }, [], '2027-01-04')
   it('verlaagt alleen die week en maakt daarna geen sprong', () => {
-    expect(plan.weeks[8]).toMatchObject({ longKm: 7, originalKm: 9, adjustment: { reason: 'te-veel' } })
-    expect(plan.weeks[7]!.longKm).toBe(8)
+    expect(plan.weeks[8]).toMatchObject({ longKm: 8.5, originalKm: 11, adjustment: { reason: 'te-veel' } })
+    expect(plan.weeks[7]!.longKm).toBe(10)
     expect(plan.weeks[9]!.longKm).toBeLessThanOrEqual(10)
   })
   it('laat een wedstrijd staan en negeert onzin', () => {
@@ -121,6 +121,6 @@ it('maakt een overzicht met dagboek, trends en schema, zonder oude dagen', () =>
   const text = buildReport({ ...none, days }, buildPlan(defaultSettings), now)
   expect(text).toMatch(/dagboek: kuit stijf/)
   expect(text).toMatch(/Kuiten en pezen: 1 mrt, 2 mrt, 3 mrt/)
-  expect(text).toMatch(/Week 9: 9 km/)
+  expect(text).toMatch(/Week 9: 11 km/)
   expect(text).not.toMatch(/lang geleden/)
 })
