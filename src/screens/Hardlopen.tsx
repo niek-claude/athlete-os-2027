@@ -62,7 +62,7 @@ export function Hardlopen() {
         {week?.adjustment && <p className="note">{week.adjustment.text}</p>}
         {number === current && advice && advice.level !== 'gaan' && <p className="note"><strong>{t('Vandaag', 'Today')}: {advice.title}.</strong> {advice.text}</p>}
         <div>
-          {sessions.map((s) => <Training key={`${s.id}-${s.id === next?.id}`} session={s} paces={paces} open={s.id === next?.id} log={logFor(s, logs)} onLog={s.date <= now ? (log) => setLogging({ session: s, log }) : undefined} onSkip={() => setSkipping(s)} />)}
+          {sessions.map((s) => <Training key={`${s.id}-${s.id === next?.id}`} session={s} paces={paces} open={s.id === next?.id} log={logFor(s, logs)} early={s.date > now} onLog={s.date <= now || s.week === weekOf(now) ? (log) => setLogging({ session: s, log }) : undefined} onSkip={() => setSkipping(s)} />)}
         </div>
         <LongRunTips sessions={sessions} />
       </section>
@@ -79,7 +79,7 @@ export function Hardlopen() {
   )
 }
 
-function Training({ session: s, paces, open, log, onLog, onSkip }: { session: Session; paces: Paces | null; open: boolean; log?: TrainingLog; onLog?: (log?: TrainingLog) => void; onSkip: () => void }) {
+function Training({ session: s, paces, open, log, early, onLog, onSkip }: { early: boolean; session: Session; paces: Paces | null; open: boolean; log?: TrainingLog; onLog?: (log?: TrainingLog) => void; onSkip: () => void }) {
   const info = describe(s, paces)
   const skipped = s.skipped && SKIP_REASONS.find((x) => x.id === s.skipped)!.label.toLowerCase()
   return (
@@ -98,7 +98,7 @@ function Training({ session: s, paces, open, log, onLog, onSkip }: { session: Se
         {info.tip && <p className="muted">{info.tip}</p>}
         {log ? <button onClick={() => onLog?.(log)}><Icon name="edit" /> {t('Update wijzigen', 'Edit update')}</button> : (
           <div className={onLog ? 'options' : 'stack'}>
-            {onLog && <button className="primary" onClick={() => onLog()}>{t('Hoe ging het?', 'How did it go?')}</button>}
+            {onLog && <button className={early ? undefined : 'primary'} onClick={() => onLog()}>{early ? t('Al gedaan', 'Already done') : t('Hoe ging het?', 'How did it go?')}</button>}
             <button onClick={onSkip}>{skipped ? t('Reden wijzigen', 'Change reason') : t('Lukt niet', "Can't do it")}</button>
           </div>
         )}

@@ -47,7 +47,7 @@ const tempo = (reps: number, work: number): Workout => ({ type: 'tempo', reps, w
 const hills = (reps: number, work: number): Workout => ({ type: 'heuvels', reps, work, rest: work + 1 })
 const marathon = (reps: number, work: number): Workout => ({ type: 'marathon', reps, work, rest: 3 })
 
-/** De belangrijkste doordeweekse training. Elk blok heeft één soort, die steeds een stap langer wordt. */
+/** De belangrijkste doordeweekse training, op donderdag als je loopt op di, do en zo. Elk blok heeft één soort, die steeds een stap langer wordt. */
 export const WORKOUTS: Record<number, Workout> = {
   // Basis: 15, 18, 24 minuten tempo
   7: test, 8: tempo(3, 5), 9: tempo(3, 6), 10: strides, 12: tempo(3, 8),

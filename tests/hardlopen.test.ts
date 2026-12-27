@@ -70,8 +70,8 @@ describe('trainingen met een doel', () => {
     const heavy = [0, 0].map((d, i) => ({ ...runs(9)[0]!, id: `z${i}`, date: addDays(weekStart(9), d), feeling: 'zwaar' as const }))
     const normal = buildPlan(defaultSettings, before, weekStart(9)).weeks[8]!
     const light = buildPlan(defaultSettings, [...before, ...heavy], weekStart(9)).weeks[8]!
-    expect(normal.sessions[0]!.work?.type).toBe('tempo')
-    expect(light.sessions[0]).toMatchObject({ kind: 'rustig', work: undefined, minutes: 30 })
+    expect(normal.sessions[1]!.work?.type).toBe('tempo')
+    expect(light.sessions[1]).toMatchObject({ kind: 'rustig', work: undefined, minutes: 30 })
   })
   it('telt de minuten van de stappen op tot de hele training', () => {
     for (const s of plan().weeks.flatMap((w) => w.sessions).filter((x) => x.work && x.work.type !== 'versnellingen')) {

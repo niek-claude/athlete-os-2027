@@ -30,7 +30,7 @@ describe('schema', () => {
     expect(plan().weeks.map((w) => w.longKm)).toEqual(LONG_KM)
   })
   it('volgt de minuten per week', () => {
-    for (const w of plan().weeks) if (w.week !== 41) expect(w.sessions.find((s) => s.id === `w${w.week}-b`)!.minutes).toBe(EASY_MINUTES[w.week - 1])
+    for (const w of plan().weeks) if (w.week !== 41) expect(w.sessions.find((s) => s.id === `w${w.week}-a`)!.minutes).toBe(w.week === 20 || w.week === 32 ? 30 : EASY_MINUTES[w.week - 1])
     expect([EASY_MINUTES.length, LONG_KM.length]).toEqual([52, 52])
   })
   it('traint standaard op dinsdag, donderdag en zondag', () => {
@@ -58,7 +58,12 @@ describe('schema', () => {
     })
   })
   it('waarschuwt de krachttrainer voor de belangrijkste loop', () => {
-    expect(week(9).strength[0]!.detail).toMatch(/belangrijkste loop/)
+    expect(week(9).strength[0]!.detail).toMatch(/Gisteren was je lange loop/)
+    expect(week(9, { days: { easy: [1, 3], long: 6, strength: [2, 5] } }).strength.map((s) => s.detail)).toEqual([expect.stringMatching(/belangrijkste loop/), expect.stringMatching(/Morgen is je lange loop/)])
+  })
+  it('zet de training met een doel zo ver mogelijk van de lange loop', () => {
+    const day = (easy: [number, number], long: number) => weekday(week(9, { days: { easy, long, strength: [0, 4] } }).sessions.find((s) => s.work)!.date)
+    expect([day([1, 3], 6), day([0, 3], 5), day([2, 4], 6)]).toEqual([3, 0, 2])
   })
   it('begint na de hoofddoelen met 30 minuten wandelen', () => {
     const rec = plan().weeks.flatMap((w) => w.sessions).filter((s) => s.kind === 'herstel')

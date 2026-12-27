@@ -286,10 +286,17 @@ function weekSessions(week: number, buildWeek: number, longKm: number, minutes: 
     }
   }
   const easy = [...days.easy].sort((a, b) => a - b).map(place).filter((d): d is ISODate => d !== null).sort()
+  const key = keyRun(easy.map(weekday), days.long)
   easy.forEach((date, i) => {
-    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(buildWeek), ...(i === 0 && ready && WORKOUTS[week] && workoutSession(WORKOUTS[week], minutes)) })
+    sessions.push({ id: `w${week}-${i === 0 ? 'a' : 'b'}`, week, date, minutes, ...easyKind(buildWeek), ...(i === key && ready && WORKOUTS[week] && workoutSession(WORKOUTS[week], minutes)) })
   })
   return sessions.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** De training met een doel komt op de dag die het verst van je lange loop af ligt, ervoor en erna. */
+const keyRun = (easy: number[], long: number): number => {
+  const room = easy.map((d) => Math.min((d - long + 7) % 7, (long - d + 7) % 7))
+  return room.indexOf(Math.max(...room))
 }
 
 /** Kracht houdt de dagen rond een wedstrijd vrij en schuift dan naar een dag zonder loop. */
@@ -311,6 +318,9 @@ function strengthSessions(w: PlanWeek, races: ActiveRace[], days: TrainingDays, 
     detail: recovering ? t(`Je herstelt van een hoofddoel. Vraag ${who} om het licht te houden.`, `You are recovering from a main goal. Ask ${who} to keep it light.`)
       : w.races.length ? t(`Wedstrijdweek. Vraag ${who} om je benen te sparen.`, `Race week. Ask ${who} to spare your legs.`)
       : w.sessions.some((s) => s.work && s.work.work > 0 && s.date === addDays(date, 1)) ? t(`Morgen is je belangrijkste loop van de week. Vraag ${who} om je benen te sparen.`, `Tomorrow is your key run of the week. Ask ${who} to spare your legs.`)
+      : w.sessions.some((s) => s.date === date) ? t('Loop eerst en doe later op de dag kracht.', 'Run first and do strength later in the day.')
+      : days.long === (weekday(date) + 6) % 7 ? t(`Gisteren was je lange loop. Vraag ${who} om je benen licht te houden.`, `Your long run was yesterday. Ask ${who} to go easy on your legs.`)
+      : w.sessions.some((s) => s.kind === 'lang' && s.date === addDays(date, 1)) ? t(`Morgen is je lange loop. Vraag ${who} om je benen te sparen.`, `Your long run is tomorrow. Ask ${who} to spare your legs.`)
       : t(`Vertel ${who} wat je deze week loopt, dan stem je het samen af.`, `Tell ${who} what you are running this week, so you can plan it together.`),
   }))
 }
