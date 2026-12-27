@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
+import { SkipSheet } from '../components/OutcomeSheet'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
 import { LongRunTips } from '../components/LongRunCard'
@@ -8,10 +9,12 @@ import { PLAN_START, WEEKS } from '../data/schema'
 import { advise, disclaimer } from '../lib/advies'
 import { addDays, dayNames, daysBetween, formatDate, formatDay, formatShort, weekday } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
+import { PAIN_SPOTS, SKIP_REASONS, currentPaces, logFor } from '../lib/bijstellen'
+import { FEELINGS } from '../lib/logboek'
 import { describe, phaseOf, weekKm } from '../lib/looptraining'
 import { isDone, weekOf } from '../lib/plan'
-import { GOALS, MARATHON_KM, formatHours, formatPace, formatRange, pacesFrom, paceOf, predict, progress, type Paces } from '../lib/tempo'
-import type { RunTest, Session } from '../lib/types'
+import { GOALS, MARATHON_KM, formatHours, formatPace, formatRange, paceOf, predict, progress, type Paces } from '../lib/tempo'
+import type { RunTest, Session, TrainingLog } from '../lib/types'
 import { useStore } from '../store'
 import { t } from '../lib/taal'
 
@@ -19,14 +22,15 @@ export function Hardlopen() {
   const { now, plan, logs, checks, settings } = useStore()
   const current = Math.min(WEEKS, Math.max(0, weekOf(now)))
   const [offset, setOffset] = useState(0)
-  const [logging, setLogging] = useState<Session | null>(null)
+  const [logging, setLogging] = useState<{ session: Session; log?: TrainingLog } | null>(null)
+  const [skipping, setSkipping] = useState<Session | null>(null)
   const [testing, setTesting] = useState<{ test?: RunTest } | null>(null)
   const number = Math.min(WEEKS, Math.max(0, current + offset))
   const week = plan.weeks[number - 1]
   const sessions = week?.sessions ?? plan.runUp
-  const paces = pacesFrom(settings.tests, settings.goalMinutes)
+  const paces = currentPaces(settings, logs, plan)
   const phase = phaseOf(number)
-  const next = sessions.find((s) => s.date >= now && !isDone(s, logs))
+  const next = sessions.find((s) => s.date >= now && !s.skipped && !isDone(s, logs))
   const strength = week?.strength.map((s) => dayNames()[weekday(s.date)]) ?? []
   const advice = advise(checks.find((c) => c.date === now), checks, sessions.some((s) => s.date === now))
   const start = week?.start ?? plan.runUp[0]?.date ?? now
@@ -57,7 +61,7 @@ export function Hardlopen() {
         {week?.adjustment && <p className="note">{week.adjustment.text}</p>}
         {number === current && advice && advice.level !== 'gaan' && <p className="note"><strong>{t('Vandaag', 'Today')}: {advice.title}.</strong> {advice.text}</p>}
         <div>
-          {sessions.map((s) => <Training key={`${s.id}-${s.id === next?.id}`} session={s} paces={paces} open={s.id === next?.id} done={isDone(s, logs)} onLog={s.date <= now || s.week === weekOf(now) ? () => setLogging(s) : undefined} />)}
+          {sessions.map((s) => <Training key={`${s.id}-${s.id === next?.id}`} session={s} paces={paces} open={s.id === next?.id} log={logFor(s, logs)} onLog={s.date <= now ? (log) => setLogging({ session: s, log }) : undefined} onSkip={() => setSkipping(s)} />)}
         </div>
         <LongRunTips sessions={sessions} />
       </section>
@@ -66,30 +70,52 @@ export function Hardlopen() {
       {paces && <PaceCard paces={paces} />}
       {settings.tests.length > 0 && <TestsCard onOpen={(test) => setTesting({ test })} />}
 
-      {logging && <LogSheet session={logging} onClose={() => setLogging(null)} />}
+      {logging && <LogSheet session={logging.log ? undefined : logging.session} log={logging.log} onClose={() => setLogging(null)} />}
+      {skipping && <SkipSheet session={skipping} onClose={() => setSkipping(null)} />}
       {testing && <TestSheet test={testing.test} onClose={() => setTesting(null)} />}
     </>
   )
 }
 
-function Training({ session: s, paces, open, done, onLog }: { session: Session; paces: Paces | null; open: boolean; done: boolean; onLog?: () => void }) {
+function Training({ session: s, paces, open, log, onLog, onSkip }: { session: Session; paces: Paces | null; open: boolean; log?: TrainingLog; onLog?: (log?: TrainingLog) => void; onSkip: () => void }) {
   const info = describe(s, paces)
+  const skipped = s.skipped && SKIP_REASONS.find((x) => x.id === s.skipped)!.label.toLowerCase()
   return (
     <details className="training" open={open}>
       <summary>
-        <span><small className="muted">{capitalize(formatDay(s.date))}</small><b>{s.title}</b>{done && <span className="done"><Icon name="check" /> {t('gedaan', 'done')}</span>}</span>
+        <span><small className="muted">{capitalize(formatDay(s.date))}</small><b>{s.title}</b>{log ? <span className="done"><Icon name="check" /> {t('gedaan', 'done')}</span> : skipped ? <small className="muted">{t('overgeslagen', 'skipped')}: {skipped}</small> : s.change && <small className="changed">{t('bijgesteld, was', 'adjusted, was')} {s.change.was}</small>}</span>
         <strong>{s.km ? `${formatKm(s.km)} km` : `${s.minutes} min`}</strong>
       </summary>
       <div>
+        {!log && s.change && <p className="note">{s.change.why} {t(`Eerst stond hier: ${s.change.title}, ${s.change.was}.`, `This was: ${s.change.title}, ${s.change.was}.`)}</p>}
+        {log && <p className="note">{updateText(log)}</p>}
         <p>{info.why}</p>
         <ol className="steps">
           {info.steps.map((x) => <li key={x.title}><b>{x.title}</b><span>{x.text}</span>{x.target && <span className="target">{x.target}</span>}</li>)}
         </ol>
         {info.tip && <p className="muted">{info.tip}</p>}
-        {onLog && !done && <button onClick={onLog}><Icon name="check" /> {t('Log deze training', 'Log this session')}</button>}
+        {log ? <button onClick={() => onLog?.(log)}><Icon name="edit" /> {t('Update wijzigen', 'Edit update')}</button> : (
+          <div className={onLog ? 'options' : 'stack'}>
+            {onLog && <button className="primary" onClick={() => onLog()}>{t('Hoe ging het?', 'How did it go?')}</button>}
+            <button onClick={onSkip}>{skipped ? t('Reden wijzigen', 'Change reason') : t('Lukt niet', "Can't do it")}</button>
+          </div>
+        )}
       </div>
     </details>
   )
+}
+
+/** Je update in één regel. */
+function updateText(l: TrainingLog): string {
+  const spot = l.painAt && PAIN_SPOTS.find((x) => x.id === l.painAt)!.label.toLowerCase()
+  return [
+    `${l.minutes} min${l.km ? `, ${formatKm(l.km)} km` : ''}`,
+    l.hr && t(`hartslag ${l.hr}`, `heart rate ${l.hr}`),
+    `${t('voelde', 'felt')} ${FEELINGS.find((f) => f.id === l.feeling)!.label.toLowerCase()}`,
+    l.blocksPlanned && t(`${l.blocks} van ${l.blocksPlanned} blokken`, `${l.blocks} of ${l.blocksPlanned} blocks`),
+    l.short && t('korter dan gepland', 'shorter than planned'),
+    l.pain && l.pain !== 'nee' && `${l.pain === 'ja' ? t('pijn', 'pain') : t('beetje pijn', 'a little pain')}${spot ? ` (${spot})` : ''}`,
+  ].filter(Boolean).join(', ') + '.'
 }
 
 function MarathonCard({ paces }: { paces: Paces | null }) {

@@ -10,15 +10,16 @@ import { TrendCards } from '../components/TrendCards'
 import { DailyCard } from '../components/DailyCard'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
+import { SkipSheet } from '../components/OutcomeSheet'
 import { Panorama } from '../components/Panorama'
 import { BackupCard, ReviewCard } from '../components/WeekCards'
 import { WaterButton } from '../components/WaterButton'
 import { PLAN_START } from '../data/schema'
 import { foodTips } from '../data/voeding'
 import { advise, disclaimer } from '../lib/advies'
-import { addDays, daysBetween, formatDate, formatDay } from '../lib/dates'
+import { addDays, dayNames, daysBetween, formatDate, formatDay, weekday } from '../lib/dates'
 import { capitalize, formatKm } from '../lib/format'
-import { nextRace, isDone, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
+import { nextRace, isDone, missingUpdate, nextSession, openDecision, sessionsOn, weekOf } from '../lib/plan'
 import { tipForNow } from '../lib/tipvannu'
 import { findTrends } from '../lib/trends'
 import { BACKUPS, openQuestions } from '../lib/vragen'
@@ -28,8 +29,10 @@ import { t } from '../lib/taal'
 
 export function Vandaag() {
   const { now, hour, plan, logs, checks, days, settings } = useStore()
+  const [skipping, setSkipping] = useState<Session | null>(null)
   const [logging, setLogging] = useState<{ session?: Session } | null>(null)
   const next = nextSession(plan, logs, now)
+  const skippedToday = sessionsOn(plan, now).some((s) => s.skipped)
   const race = nextRace(plan.races, now)
   const planned = sessionsOn(plan, now)
   const check = checks.find((c) => c.date === now)
@@ -38,7 +41,8 @@ export function Vandaag() {
   const adjustment = week?.adjustment
   const weekLabel = now < PLAN_START ? t(`Aanloop naar week 1 op ${formatDate(PLAN_START)}`, `Run-up to week 1 on ${formatDate(PLAN_START)}`) : week ? t(`Week ${week.week} van 52`, `Week ${week.week} of 52`) : ''
   const day = days.find((d) => d.date === now)
-  const open = planned.find((s) => !isDone(s, logs))
+  const open = planned.find((s) => !s.skipped && !isDone(s, logs))
+  const missing = missingUpdate(plan, logs, now)
   const tomorrow = sessionsOn(plan, addDays(now, 1))
   const agreed = days.find((d) => d.date === addDays(now, -1))?.tomorrow
   const questions = openQuestions({ now, hour, day, yesterday: days.find((d) => d.date === addDays(now, -1)), check, settings, trainingOpen: Boolean(open), trainingTomorrow: tomorrow.length > 0 })
@@ -53,7 +57,17 @@ export function Vandaag() {
   return (
     <>
       <InstallHint />
-      <QuestionCard questions={questions} session={open} onLog={() => setLogging({ session: open })} />
+      <QuestionCard questions={questions} session={open} onLog={() => setLogging({ session: open })} onSkip={() => setSkipping(open!)} />
+      {missing && (
+        <section className="card">
+          <h2>{t(`Hoe ging je loop van ${dayNames()[weekday(missing.date)]}?`, `How was your run on ${dayNames()[weekday(missing.date)]}?`)}</h2>
+          <p>{t('Met je update stel ik je schema bij.', 'I use your update to adjust your plan.')}</p>
+          <div className="options">
+            <button onClick={() => setLogging({ session: missing })}>{t('Vertel het', 'Tell me')}</button>
+            <button onClick={() => setSkipping(missing)}>{t('Niet gelopen', 'Did not run')}</button>
+          </div>
+        </section>
+      )}
       <section className="hero">
         <Panorama />
         {next?.date === now ? (
@@ -62,17 +76,18 @@ export function Vandaag() {
             <p className="bib-number">{next.km ? <>{formatKm(next.km)}<small>km</small></> : next.minutes ? <>{next.minutes}<small>min</small></> : t('Kracht', 'Strength')}</p>
             <h2>{next.title}</h2>
             <p>{next.detail}</p>
+            {next.change && <p className="bib-plan"><strong>{t('Bijgesteld.', 'Adjusted.')}</strong> {next.change.why} {t(`Was: ${next.change.was}.`, `Was: ${next.change.was}.`)}</p>}
             {next.kind !== 'kracht' && <a className="bib-link" href="#hardlopen">{t('Zo loop je deze training', 'How to run this session')}</a>}
             {agreed && !pause && <p className="bib-plan"><strong>{t(`Je plan: ${agreed.time} uur.`, `Your plan: ${agreed.time}.`)}</strong> {t('Lukt het niet?', 'Not working out?')} {BACKUPS.find((x) => x.id === agreed.backup)!.label}.</p>}
             {pause && <p className="bib-advice"><strong>{pause.title}.</strong> {pause.text}</p>}
-            <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> {t('Log deze training', 'Log this session')}</button>
+            <button className="primary" onClick={() => setLogging({ session: next })}><Icon name="check" /> {next.kind === 'kracht' ? t('Log deze training', 'Log this session') : t('Vertel hoe het ging', 'Tell how it went')}</button>
             <p className="bib-foot">{weekLabel}</p>
           </article>
         ) : (
           <article className="bib">
             <p className="bib-when">{t(`Vandaag, ${formatDay(now)}`, `Today, ${formatDay(now)}`)}</p>
-            <p className="bib-number">{planned.length ? t('Klaar', 'Done') : t('Rust', 'Rest')}</p>
-            <p>{planned.length ? t('Je training van vandaag zit erop.', "Today's session is done.") : t('Vandaag staat er geen training.', 'No session planned today.')}</p>
+            <p className="bib-number">{planned.length && !skippedToday ? t('Klaar', 'Done') : t('Rust', 'Rest')}</p>
+            <p>{skippedToday ? t('Vandaag loop je niet. Inhalen hoeft niet.', 'No run today. No need to catch up.') : planned.length ? t('Je training van vandaag zit erop.', "Today's session is done.") : t('Vandaag staat er geen training.', 'No session planned today.')}</p>
             {next && <p><strong>{capitalize(next.date === addDays(now, 1) ? t('morgen', 'tomorrow') : formatDay(next.date))}: {next.title}</strong>{next.km ? `, ${formatKm(next.km)} km` : next.minutes ? `, ${next.minutes} min` : ''}</p>}
             {!next && <p>{t('Alle weken van 2027 zijn voorbij. Goed gedaan.', 'All weeks of 2027 are done. Well done.')}</p>}
             <p className="bib-foot">{weekLabel}</p>
@@ -106,6 +121,7 @@ export function Vandaag() {
       )}
       <FoodCard key={`food-${now}`} />
       {settings.track.water && <WaterButton />}
+      {skipping && <SkipSheet session={skipping} onClose={() => setSkipping(null)} />}
       {logging && <LogSheet session={logging.session} onClose={() => setLogging(null)} />}
     </>
   )

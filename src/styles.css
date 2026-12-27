@@ -395,3 +395,6 @@ details:not(.weeks details, .plan-month, .training) > summary { min-height: 44px
 .tests button small { display: block; }
 .tests button strong { font: 800 1.7rem/1 Kop, Impact, sans-serif; }
 .bib-link { display: grid; place-items: center; min-height: 44px; font-weight: 700; color: #b32a05; }
+.training .changed { color: var(--accent-text); font-weight: 600; }
+.changes { display: grid; }
+.changes li { display: grid; gap: 1px; padding: 10px 0; border-top: 1px solid var(--line); }

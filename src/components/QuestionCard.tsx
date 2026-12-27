@@ -17,7 +17,7 @@ interface Option {
 }
 
 /** Eén vraag tegelijk. Een antwoord is één tik en staat meteen ook in de dagkaart. */
-export function QuestionCard({ questions, session, onLog }: { questions: QuestionId[]; session?: Session; onLog: () => void }) {
+export function QuestionCard({ questions, session, onLog, onSkip }: { questions: QuestionId[]; session?: Session; onLog: () => void; onSkip: () => void }) {
   const { now, plan, days, checks, settings, saveDay, saveCheck, toast } = useStore()
   const [bulk, setBulk] = useState(false)
   const tomorrow = sessionsOn(plan, addDays(now, 1))[0]
@@ -56,7 +56,7 @@ export function QuestionCard({ questions, session, onLog }: { questions: Questio
     voeding: { title: t('Hoeveel kcal at je vandaag?', 'How many kcal did you eat today?'), body: <NumberAnswer label={t('Kcal vandaag', 'Kcal today')} mode="numeric" parse={parseKcal} hint={kcalHint} onSave={(n) => save({ kcal: { totaal: n } })} /> },
     'fiets-heen': { title: t('Ben je op de fiets naar je werk gegaan?', 'Did you cycle to work?'), options: [{ label: t('Ja', 'Yes'), run: () => save({ bikeTo: true }) }, { label: t('Nee', 'No'), run: () => save() }] },
     'fiets-terug': { title: t('Ben je ook terug gefietst?', 'Did you cycle back too?'), options: [{ label: t('Ja', 'Yes'), run: () => save({ bikeBack: true }) }, { label: t('Nee', 'No'), run: () => save() }] },
-    training: { title: t(`Heb je je training gedaan? ${session?.title ?? ''}`, `Did you do your session? ${session?.title ?? ''}`), options: [{ label: t('Ja, log hem', 'Yes, log it'), run: onLog }, { label: t('Vandaag niet', 'Not today'), run: () => save() }] },
+    training: { title: t(`Heb je je training gedaan? ${session?.title ?? ''}`, `Did you do your session? ${session?.title ?? ''}`), options: [{ label: t('Ja, log hem', 'Yes, log it'), run: onLog }, { label: t('Vandaag niet', 'Not today'), run: () => (session && session.kind !== 'kracht' ? onSkip() : save()) }] },
     stappen: { title: t('Hoeveel stappen zette je vandaag?', 'How many steps did you take today?'), body: <NumberAnswer label={t('Stappen vandaag', 'Steps today')} mode="numeric" parse={parseSteps} hint={t('Vul je stappen in als getal.', 'Enter your steps as a number.')} paste onSave={(n) => save({ steps: n })} /> },
     snoep: { title: t('Heb je vandaag gesnoept?', 'Did you have sweets today?'), options: [{ label: t('Nee', 'No'), run: () => save({ noSweets: true }) }, { label: t('Ja', 'Yes'), run: () => save({ noSweets: false }) }] },
     morgen: { title: t(`Hoe laat train je morgen? ${tomorrow?.title ?? ''}`, `When will you train tomorrow? ${tomorrow?.title ?? ''}`), body: <PlanAnswer last={lastTime} onSave={(plan) => save({ tomorrow: plan })} /> },

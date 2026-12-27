@@ -1,6 +1,7 @@
 import { COOL_DOWN, DECISIONS, EASY_MINUTES, EASY_ONLY_WEEKS, FAST_FINISH, FULL_RECOVERY_RACE, HILLS, LONG_KM, PLAN_START, RECOVERY_MINUTES, RUN_UP_START, RUN_WALK_UNTIL, WARM_UP, WEEKS, WORKOUTS } from '../data/schema'
 import { RACES } from '../data/wedstrijden'
 import { addDays, daysBetween, weekday } from './dates'
+import { adapt } from './bijstellen'
 import { BUILD, RULES, overload, usualPace, weekLoad, type Overload, type WeekLoad } from './belasting'
 import { formatKm } from './format'
 import { isRun } from './logboek'
@@ -30,7 +31,7 @@ export interface Plan {
   outcomes: Record<DecisionId, Outcome>
 }
 
-type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers' | 'lighterWeeks' | 'strengthWith' | 'dynamic' | 'build'>
+type PlanInput = Pick<Settings, 'days' | 'raceEdits' | 'answers' | 'lighterWeeks' | 'strengthWith' | 'dynamic' | 'build' | 'skips'>
 
 const LOOKBACK = 4
 /** Een wedstrijd is een grote sprong vanaf dit deel van je langste loop. 28 km is genoeg basis voor een marathon. */
@@ -71,13 +72,13 @@ function baseLong(week: number, hasRace: boolean): number {
  */
 export function buildPlan(input: PlanInput, logs: TrainingLog[] = [], now: ISODate = PLAN_START): Plan {
   const original = simulate({ ...input, lighterWeeks: [] }, [], PLAN_START)
-  if (now < PLAN_START) return original
+  if (now < PLAN_START) return adapt(original, logs, input.skips, now, input.dynamic)
   // Uit: alleen je keuzemomenten en je eigen lichtere weken tellen.
   const plan = input.dynamic ? simulate(input, logs, now) : simulate(input, [], PLAN_START)
   plan.weeks.forEach((w, i) => {
     w.originalKm = original.weeks[i]!.longKm
   })
-  return plan
+  return adapt(plan, logs, input.skips, now, input.dynamic)
 }
 
 interface Rebuild {
@@ -333,7 +334,7 @@ function easyKind(week: number, buildWeek: number, slot: number): { kind: Sessio
 }
 
 const longDetail = () => t('Op praattempo. Een wandelpauze mag altijd.', 'At talking pace. A walking break is always fine.')
-const easyRun = (): { kind: SessionKind; title: string; detail: string } => ({ kind: 'rustig', title: t('Rustige loop', 'Easy run'), detail: t('Op praattempo: je kunt een heel gesprek voeren.', 'At talking pace: you can hold a full conversation.') })
+export const easyRun = (): { kind: SessionKind; title: string; detail: string } => ({ kind: 'rustig', title: t('Rustige loop', 'Easy run'), detail: t('Op praattempo: je kunt een heel gesprek voeren.', 'At talking pace: you can hold a full conversation.') })
 
 /** Hele duur van een training met een doel, inclusief in- en uitlopen. */
 const workoutMinutes = (w: Workout, easy: number) =>
@@ -351,11 +352,13 @@ function workoutSession(w: Workout, easy: number): Pick<Session, 'kind' | 'title
   return { kind: 'doel', title: text[w.type][0], detail: text[w.type][1], minutes: workoutMinutes(w, easy), work: w }
 }
 
+export const recoveryWalk = (minutes: number) => ({ kind: 'herstel' as const, title: t('Herstelwandeling', 'Recovery walk'), detail: t('Alleen wandelen. Je lijf is nog aan het herstellen.', 'Walk only. Your body is still recovering.'), minutes, km: undefined, work: undefined, finishKm: undefined })
+
 function addRecovery(weeks: PlanWeek[], races: ActiveRace[]) {
   const all = weeks.flatMap((w) => w.sessions)
   const recover = (s: Session) => {
     if (s.kind === 'wedstrijd') return
-    Object.assign(s, { kind: 'herstel', title: t('Herstelwandeling', 'Recovery walk'), detail: t('Alleen wandelen. Je lijf is nog aan het herstellen.', 'Walk only. Your body is still recovering.'), minutes: RECOVERY_MINUTES, km: undefined, work: undefined, finishKm: undefined })
+    Object.assign(s, recoveryWalk(RECOVERY_MINUTES))
   }
   for (const race of races.filter((r) => r.goal)) {
     const first = all.find((s) => s.date > race.date)
@@ -382,11 +385,15 @@ export function isDone(s: Session, logs: TrainingLog[]): boolean {
 
 /** Eerstvolgende training. Wat voorbij is, telt niet meer mee en wordt nooit ingehaald. */
 export const nextSession = (plan: Plan, logs: TrainingLog[], now: ISODate): Session | null =>
-  [...plan.runUp, ...plan.weeks.flatMap(allSessions)].find((s) => s.date >= now && !isDone(s, logs)) ?? null
+  [...plan.runUp, ...plan.weeks.flatMap(allSessions)].find((s) => s.date >= now && !s.skipped && !isDone(s, logs)) ?? null
 
 /** Een log hoort alleen bij een schematraining als hij in dezelfde week valt. */
 export const linkSession = (s: Session | undefined, logDate: ISODate): string | undefined =>
   s && weekOf(s.date) === weekOf(logDate) ? s.id : undefined
+
+/** Laatste loop van de afgelopen dagen waar je nog niets over vertelde. */
+export const missingUpdate = (plan: Plan, logs: TrainingLog[], now: ISODate): Session | null =>
+  [...plan.runUp, ...plan.weeks.flatMap((w) => w.sessions)].findLast((s) => s.date < now && daysBetween(s.date, now) <= 3 && !s.skipped && !isDone(s, logs)) ?? null
 
 export const nextRace = (races: ActiveRace[], now: ISODate): ActiveRace | null =>
   races.find((r) => r.status !== 'niet' && r.date >= now) ?? null

@@ -93,6 +93,9 @@ export interface Session {
   work?: Workout
   /** Laatste km van een lange loop op marathontempo. */
   finishKm?: number
+  skipped?: SkipReason
+  /** Bijgesteld na je laatste update: waarom, en hoe het eerst was. */
+  change?: { why: string; was: string; title: string; kind: SessionKind }
 }
 
 /** Waarom een week afwijkt van het oorspronkelijke schema. */
@@ -118,7 +121,7 @@ export interface PlanWeek {
 }
 
 export type Sport = 'hardlopen' | 'trail' | 'ruck' | 'krav-maga' | 'wandelen' | 'fietsen' | 'kracht'
-export type Feeling = 'goed' | 'oke' | 'zwaar'
+export type Feeling = 'makkelijk' | 'goed' | 'oke' | 'zwaar'
 
 export interface TrainingLog {
   id: string
@@ -129,6 +132,25 @@ export interface TrainingLog {
   feeling: Feeling
   note?: string
   sessionId?: string
+  /** Gemiddelde hartslag. */
+  hr?: number
+  /** Korter gelopen dan gepland. */
+  short?: true
+  pain?: 'nee' | 'beetje' | 'ja'
+  painAt?: PainSpot
+  /** Gelukte blokken, en hoeveel er gepland waren. */
+  blocks?: number
+  blocksPlanned?: number
+  /** Eten en drinken tijdens een lange loop. */
+  fuel?: 'goed' | 'slecht' | 'niets'
+}
+export type PainSpot = 'kuit' | 'scheen' | 'knie' | 'voet' | 'heup' | 'anders'
+
+/** Een training die je niet deed. */
+export type SkipReason = 'tijd' | 'moe' | 'ziek' | 'pijn'
+export interface Skip {
+  date: ISODate
+  reason: SkipReason
 }
 
 export interface DayCheck {
@@ -232,6 +254,8 @@ export interface Settings {
   tests: RunTest[]
   /** Doeltijd voor de marathon in minuten; 0 = uitlopen. */
   goalMinutes: number
+  /** Overgeslagen trainingen, per training. */
+  skips: Record<string, Skip>
 }
 
 export interface AppData {

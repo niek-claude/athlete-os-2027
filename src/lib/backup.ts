@@ -2,6 +2,7 @@ import { DECISIONS, GLASS_DEFAULT, KCAL_DEFAULT, LIMITS, MAX_SUPPLEMENTS, PLAN_S
 import { COMPLAINTS, TREND_DEFAULT } from '../data/themas'
 import { RACES } from '../data/wedstrijden'
 import { BADGE_IDS } from './badges'
+import { PAIN_SPOTS, SKIP_REASONS } from './bijstellen'
 import { DEFAULT_SUPPLEMENTS, TRACKS, WEIGHT, normalizeDay } from './dagelijks'
 import { isISODate } from './dates'
 import { MAX_KCAL } from './format'
@@ -18,7 +19,7 @@ export const MAX_WATER = 10_000
 
 export const defaultSettings: Settings = { days: defaultDays, raceEdits: {}, lighterWeeks: [], snoozed: {}, badges: {}, stepGoal: STEP_DEFAULT, glass: GLASS_DEFAULT, supplements: DEFAULT_SUPPLEMENTS, bikeDays: [0, 1, 2, 3, 4], strengthWith: 'Mario',
   track: Object.fromEntries(TRACKS.map((t) => [t.id, true])) as Settings['track'], dynamic: true, build: 'normaal', tips: true, trendMin: TREND_DEFAULT,
-  tests: [], goalMinutes: 0, answers: {}, theme: 'systeem', lang: 'nl', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
+  tests: [], goalMinutes: 0, skips: {}, answers: {}, theme: 'systeem', lang: 'nl', welcomed: false, hintHidden: false, waterGoal: WATER_DEFAULT, kcalGoal: KCAL_DEFAULT }
 
 export const createBackup = (data: AppData, now = new Date()): string =>
   JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), data }, null, 2)
@@ -41,6 +42,13 @@ function readLog(v: unknown): TrainingLog {
     ...(v.km !== undefined && { km: v.km as number }),
     ...(typeof v.note === 'string' && v.note && { note: v.note }),
     ...(typeof v.sessionId === 'string' && { sessionId: v.sessionId }),
+    ...(isNum(v.hr, TEST_LIMITS.hr[0], TEST_LIMITS.hr[1]) && { hr: Math.round(v.hr) }),
+    ...(v.short === true && { short: true as const }),
+    ...(oneOf(v.pain, ['nee', 'beetje', 'ja']) && { pain: v.pain }),
+    ...(oneOf(v.painAt, PAIN_SPOTS.map((x) => x.id)) && { painAt: v.painAt }),
+    ...(isNum(v.blocks, 0, 20) && { blocks: Math.round(v.blocks) }),
+    ...(isNum(v.blocksPlanned, 1, 20) && { blocksPlanned: Math.round(v.blocksPlanned) }),
+    ...(oneOf(v.fuel, ['goed', 'slecht', 'niets']) && { fuel: v.fuel }),
   }
 }
 
@@ -134,6 +142,7 @@ export function readSettings(v: unknown): Settings {
   if (typeof v.tips === 'boolean') s.tips = v.tips
   if (Number.isInteger(v.trendMin) && isNum(v.trendMin, 2, 7)) s.trendMin = v.trendMin
   s.hintHidden = v.hintHidden === true
+  if (isObj(v.skips)) for (const [id, x] of Object.entries(v.skips)) if (isObj(x) && isISODate(x.date) && oneOf(x.reason, SKIP_REASONS.map((r) => r.id))) s.skips[id] = { date: x.date, reason: x.reason }
   if (Array.isArray(v.tests)) s.tests = sortTests(v.tests.flatMap(readTest).slice(0, 100))
   if (Number.isInteger(v.goalMinutes) && GOALS.some((g) => g.id === v.goalMinutes)) s.goalMinutes = v.goalMinutes as number
   return s

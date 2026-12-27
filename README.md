@@ -53,6 +53,10 @@ Vandaag stelt één vraag tegelijk, passend bij het tijdstip (`src/lib/vragen.ts
 
 Het tabblad Hardlopen toont de huidige week, met per training de opbouw, het tempo en de hartslag. De tempo's komen uit de laatste meting die je in de app invult (`src/lib/tempo.ts`, formule van Riegel). Metingen staan alleen op je toestel en in je back-up. De trainingen met een doel staan in `WORKOUTS` in `src/data/schema.ts` en de uitleg in `src/lib/looptraining.ts`. Ze komen pas na zes weken lopen en vervallen in een lichtere week.
 
+## Bijstellen na elke training
+
+Na een training vraagt de app alleen wat bij die training past: tijd, km, hartslag, gevoel, pijn, gelukte blokken, en eten bij een lange loop. `src/lib/bijstellen.ts` past daarna de komende week aan en laat zien wat er verandert en waarom. Overslaan kan met een reden. Alles wordt steeds opnieuw berekend uit je updates, dus een gewijzigde update werkt meteen door.
+
 ## Badges en weekreeks
 
 Badges staan in `src/lib/badges.ts`. Een week telt voor je reeks bij 4 ingevulde dagen. Een week met pijn of ziekte breekt hem niet. Afstandsbadges tellen alleen lopen die bij je schema passen, en er zijn geen badges voor gewicht of kcal.

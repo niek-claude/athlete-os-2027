@@ -11,6 +11,7 @@ export const SPORTS: { id: Sport; label: string }[] = [
   { id: 'kracht', get label() { return t('Kracht', 'Strength') } },
 ]
 export const FEELINGS: { id: Feeling; label: string }[] = [
+  { id: 'makkelijk', get label() { return t('Makkelijk', 'Easy') } },
   { id: 'goed', get label() { return t('Goed', 'Good') } },
   { id: 'oke', get label() { return t('Oké', 'OK') } },
   { id: 'zwaar', get label() { return t('Zwaar', 'Hard') } },
