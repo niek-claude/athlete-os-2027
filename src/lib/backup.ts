@@ -153,11 +153,11 @@ export function parseBackup(text: string): AppData {
   try {
     raw = JSON.parse(text)
   } catch {
-    return fail('het is geen JSON')
+    return fail(t('het is geen JSON', 'it is not JSON'))
   }
-  if (!isObj(raw) || raw.app !== APP || !isObj(raw.data)) return fail('het komt niet uit deze app')
-  if (raw.version !== VERSION) return fail('het komt uit een andere versie van de app')
+  if (!isObj(raw) || raw.app !== APP || !isObj(raw.data)) return fail(t('het komt niet uit deze app', 'it does not come from this app'))
+  if (raw.version !== VERSION) return fail(t('het komt uit een andere versie van de app', 'it comes from a different version of the app'))
   const { logs, checks, days, settings } = raw.data
-  if (!Array.isArray(logs) || !Array.isArray(checks) || !Array.isArray(days) || !isObj(settings)) return fail('er ontbreken gegevens')
+  if (!Array.isArray(logs) || !Array.isArray(checks) || !Array.isArray(days) || !isObj(settings)) return fail(t('er ontbreken gegevens', 'data is missing'))
   return { logs: logs.map(readLog), checks: checks.map(readCheck), days: days.map(readDay), settings: readSettings(settings) }
 }

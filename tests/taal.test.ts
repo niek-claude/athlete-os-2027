@@ -4,7 +4,7 @@ import { THEMES } from '../src/data/themas'
 import { longRunTips } from '../src/data/langeloop'
 import { foodTips } from '../src/data/voeding'
 import { advise, disclaimer, safety } from '../src/lib/advies'
-import { defaultSettings, readSettings } from '../src/lib/backup'
+import { defaultSettings, parseBackup, readSettings } from '../src/lib/backup'
 import { TRACKS } from '../src/lib/dagelijks'
 import { addDays, formatDay, relativeDay } from '../src/lib/dates'
 import { formatEuro, formatKm, formatWater, inputNumber, parseSteps } from '../src/lib/format'
@@ -45,6 +45,21 @@ describe('Engels', () => {
     expect(relativeDay('2027-01-04', '2026-12-26')).toBe('in 9 days')
     expect([formatKm(21.1), formatWater(2500), formatEuro(27.5), inputNumber(80.4)]).toEqual(['21.1', '2.5 l', '€27.50', '80.4'])
     expect([parseSteps('8,213'), parseSteps('8213 steps')]).toEqual([8213, 8213])
+  })
+  it('meldt een verkeerd back-upbestand in het Engels', () => {
+    const app = 'athlete-os-2027'
+    const message = (text: string) => {
+      try {
+        parseBackup(text)
+      } catch (e) {
+        return (e as Error).message
+      }
+      return 'geen fout'
+    }
+    const found = ['hoi', '{}', JSON.stringify({ app, version: 9, data: {} }), JSON.stringify({ app, version: 1, data: {} })].map(message)
+    expect(found.map((x) => x.replace('This file is not right: ', '').replace('. Nothing was changed.', ''))).toEqual([
+      'it is not JSON', 'it does not come from this app', 'it comes from a different version of the app', 'data is missing',
+    ])
   })
 })
 
