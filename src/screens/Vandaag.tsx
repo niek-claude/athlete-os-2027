@@ -6,7 +6,7 @@ import { InstallHint } from '../components/InstallHint'
 import { QuestionCard } from '../components/QuestionCard'
 import { RewardsCard } from '../components/Badges'
 import { ScoreCard } from '../components/ScoreCard'
-import { TrendCards } from '../components/TrendCards'
+import { TrendCard } from '../components/TrendCard'
 import { DailyCard } from '../components/DailyCard'
 import { Icon } from '../components/Icon'
 import { LogSheet } from '../components/LogSheet'
@@ -108,7 +108,7 @@ export function Vandaag() {
           {week!.longKm < week!.originalKm && <p><strong>{t('Lange loop deze week', 'Long run this week')}: {formatKm(week!.longKm)} km</strong> {t('in plaats van', 'instead of')} {formatKm(week!.originalKm)} km.</p>}
         </section>
       )}
-      <TrendCards single />
+      <TrendCard />
       {decision && <DecisionCard decision={decision} />}
       <ScoreCard />
       <RewardsCard />

@@ -31,6 +31,7 @@ export function ScoreCard() {
       {trainings > 0 && <p><strong>{trainings} {trainings === 1 ? t('training', 'session') : t('trainingen', 'sessions')}</strong> {t('gedaan deze week', 'done this week')}.</p>}
       {chosen && <p className="note"><strong>{t('Hier let je op', 'Your focus')}: {chosen.label.toLowerCase()}.</strong> {chosen.done > 0 && t(`Al ${chosen.done} ${chosen.done === 1 ? 'dag' : 'dagen'} gelukt.`, `Done on ${chosen.done} ${chosen.done === 1 ? 'day' : 'days'} so far.`)}</p>}
       {!chosen && focus && <p className="note">{t(`Hier win je het meest: ${focus.label.toLowerCase()}.`, `Most to gain here: ${focus.label.toLowerCase()}.`)}</p>}
+      <a className="more" href="#analyse">{t('Bekijk je analyse', 'See your analysis')}</a>
       <small className="muted">{t('Alleen wat je invult telt. Kcal, gewicht en gemiste trainingen tellen niet mee.', 'Only what you fill in counts. Kcal, weight and missed sessions do not count.')}</small>
     </section>
   )

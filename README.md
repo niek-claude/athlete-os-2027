@@ -83,6 +83,10 @@ Doelen, wat je bijhoudt, supplementen, loop-, kracht- en fietsdagen, hoe snel he
 
 Voor week 1 staat er een aanloop met rustige loops, vanaf `RUN_UP_START`.
 
+## Analyse
+
+Het tabblad Analyse (`src/lib/analyse.ts`) bekijkt de laatste vier weken: wat goed gaat, wat je eerst aanpakt, trends ten opzichte van de periode ervoor, en wat vaak samen voorkomt. Pijn staat altijd bovenaan. Een leeg veld telt nooit als fout, en over gewicht en kcal geeft de trendtabel geen oordeel. Een gewoonte telt vanaf vier ingevulde dagen, een verband vanaf drie dagen in beide groepen. Het is rekenwerk op je toestel, geen AI. Wedstrijden open je vanuit Plan.
+
 ## Dagboek en trends
 
 In *Logboek* schrijf je elke dag vrije tekst. Komt een thema (`src/data/themas.ts`) in twee weken op minstens drie dagen terug, dan zie je een voorstel. Dit is woordherkenning op je eigen toestel, geen AI. *Kopieer overzicht voor Claude* zet vier weken op je klembord; er gaat niets vanzelf het toestel af.

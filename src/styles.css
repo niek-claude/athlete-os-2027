@@ -405,3 +405,18 @@ details:not(.weeks details, .plan-month, .training) > summary { min-height: 44px
 .blocks b { font: 800 1.4rem/1.1 Kop, Impact, sans-serif; }
 .blocks .target { font-weight: 700; color: var(--accent-text); }
 .training .options button { min-height: 50px; padding: 8px; font-size: 1rem; }
+
+/* Analyse */
+.more { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-text); font-weight: 600; }
+.metrics { width: 100%; border-collapse: collapse; }
+.metrics th, .metrics td { padding: 10px 0 10px 10px; text-align: right; vertical-align: top; }
+.metrics th[scope=row], .metrics thead td { padding-left: 0; text-align: left; font-weight: 500; }
+.metrics thead th { font-size: .85rem; font-weight: 500; color: var(--muted); }
+.metrics tbody tr { border-top: 1px solid var(--line); }
+.metrics tbody td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.verdict { display: block; font-size: .85rem; color: var(--muted); }
+.verdict.beter::before { content: '▲ '; }
+.verdict.minder { color: var(--accent-text); }
+.verdict.minder::before { content: '▼ '; }
+.weight .bar { fill: var(--accent); }
+.row-link { grid-template-columns: auto 1fr auto; align-items: center; min-height: 52px; }

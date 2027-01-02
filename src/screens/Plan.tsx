@@ -17,6 +17,7 @@ export function Plan() {
   const months = [...new Set(plan.weeks.map((w) => w.start.slice(0, 7)))].map((m) => plan.weeks.filter((w) => w.start.startsWith(m)))
   return (
     <>
+      <a className="card row-link" href="#wedstrijden"><Icon name="flag" /><strong>{t('Wedstrijden', 'Races')}</strong><Icon name="next" /></a>
       <YearChart />
       {settings.dynamic && <p className="note">{t('Je schema volgt je logs. Loop je veel meer dan gepland, dan wordt het even lichter. Loop je minder, dan bouwt het op vanaf wat je echt deed.', 'Your plan follows your logs. If you run much more than planned, it gets lighter for a while. If you run less, it builds up from what you really did.')}</p>}
       {now < PLAN_START && (
